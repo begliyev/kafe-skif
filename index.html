@@ -1,384 +1,361 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Kafe Skif — Премиум Доставка / Premium Dostawka</title>
-  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
-  <link rel="stylesheet" href="./styles.css" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>Kafe Skif — Премиум доставка</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="./config.js"></script>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <!-- TOP HEADER -->
-    <header class="topbar">
-      <div class="brand">
-        <img src="./assets/logo.svg" alt="Kafe Skif" class="brand-logo" />
-        <div class="brand-text">
-          <h1>Kafe Skif</h1>
-          <span id="statusBadge" class="status-pill open">● Открыто</span>
+  <!-- Luxury Background Ambient Glow -->
+  <div class="bg-orb bg-orb-1"></div>
+  <div class="bg-orb bg-orb-2"></div>
+
+  <!-- Top Sticky Glass Header -->
+  <header class="topbar">
+    <div class="brand" id="brandHomeBtn">
+      <img src="assets/logo.png" alt="Kafe Skif" class="brand-logo" />
+      <div class="brand-text">
+        <div class="brand-name" id="headerCafeName">Kafe Skif</div>
+        <div class="brand-sub" id="headerStatusRow">
+          <span class="status-dot open" id="cafeStatusDot"></span>
+          <span id="cafeStatusLabel">Открыто</span>
+          <span class="sep">•</span>
+          <span id="headerHours">10:00 – 23:00</span>
         </div>
       </div>
-      <div class="topbar-actions">
-        <button id="langToggle" class="lang-btn" type="button" title="Language">
-          <span class="lang-ru active">RU</span>
-          <span class="lang-sep">/</span>
-          <span class="lang-tm">TM</span>
-        </button>
+    </div>
+    <div class="topbar-actions">
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button class="lang-btn active" data-lang="ru">RU</button>
+        <button class="lang-btn" data-lang="tm">TM</button>
       </div>
-    </header>
-
-    <!-- MAIN CONTENT -->
-    <main id="mainView" class="main-content">
-      <!-- HOME / MENU TAB -->
-      <section id="tab-menu" class="tab-panel active">
-        <div class="hero-card">
-          <div class="hero-glow"></div>
-          <div class="hero-content">
-            <p class="hero-kicker" data-i18n="hero_kicker">Восточная и европейская кухня</p>
-            <h2 data-i18n="hero_title">Горячие блюда прямо к вашей двери</h2>
-            <div class="hero-meta">
-              <span id="heroDelivery">🛵 Доставка: 10 BYN</span>
-              <span id="heroHours">⏰ 10:00 - 23:00</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="search-wrap">
-          <span class="search-icon">🔍</span>
-          <input id="searchInput" type="search" placeholder="Поиск блюд..." data-i18n-placeholder="search_placeholder" />
-        </div>
-
-        <div id="categoryBar" class="category-bar"></div>
-        <div id="menuGrid" class="menu-grid"></div>
-      </section>
-
-      <!-- CART / CHECKOUT TAB -->
-      <section id="tab-cart" class="tab-panel">
-        <div class="section-head">
-          <h2 data-i18n="cart_title">Ваша корзина</h2>
-          <button id="clearCartBtn" class="ghost-btn danger" type="button" data-i18n="clear">Очистить</button>
-        </div>
-
-        <div id="cartEmpty" class="empty-state hidden">
-          <div class="empty-icon">🛒</div>
-          <h3 data-i18n="cart_empty">Корзина пока пуста</h3>
-          <p data-i18n="cart_empty_sub">Добавьте вкусные блюда из меню</p>
-          <button class="primary-btn" data-go-tab="menu" type="button" data-i18n="go_menu">Перейти в меню</button>
-        </div>
-
-        <div id="cartFilled">
-          <div id="cartItems" class="cart-list"></div>
-
-          <!-- Editable Delivery Address right inside Checkout -->
-          <div class="glass-card checkout-block">
-            <div class="card-row-head">
-              <h3 data-i18n="delivery_details">Данные доставки</h3>
-              <button id="editAddressInCartBtn" class="link-btn" type="button" data-i18n="edit">Изменить</button>
-            </div>
-            <div id="checkoutAddressSummary" class="addr-summary"></div>
-          </div>
-
-          <!-- Payment Method -->
-          <div class="glass-card checkout-block">
-            <h3 data-i18n="payment_method">Способ оплаты</h3>
-            <div id="paymentMethodsList" class="payment-list"></div>
-          </div>
-
-          <!-- Comment -->
-          <div class="glass-card checkout-block">
-            <h3 data-i18n="comment_title">Комментарий к заказу</h3>
-            <textarea id="orderComment" rows="2" placeholder="Без лука, позвонить у подъезда..." data-i18n-placeholder="comment_placeholder"></textarea>
-          </div>
-
-          <!-- Totals -->
-          <div class="glass-card totals-card">
-            <div class="total-row"><span data-i18n="subtotal">Блюда</span><strong id="subtotalVal">0.00 BYN</strong></div>
-            <div class="total-row"><span data-i18n="delivery_fee">Доставка</span><strong id="deliveryFeeVal">10.00 BYN</strong></div>
-            <div class="total-divider"></div>
-            <div class="total-row grand"><span data-i18n="total">Итого к оплате</span><strong id="grandTotalVal">0.00 BYN</strong></div>
-          </div>
-
-          <button id="placeOrderBtn" class="primary-btn large full" type="button" data-i18n="place_order">
-            Оформить заказ
-          </button>
-        </div>
-      </section>
-
-      <!-- ORDERS HISTORY TAB -->
-      <section id="tab-orders" class="tab-panel">
-        <div class="section-head">
-          <h2 data-i18n="orders_title">Мои заказы</h2>
-          <button id="refreshOrdersBtn" class="ghost-btn" type="button">↻</button>
-        </div>
-        <div id="myOrdersList" class="orders-list"></div>
-      </section>
-
-      <!-- PROFILE TAB -->
-      <section id="tab-profile" class="tab-panel">
-        <div class="section-head">
-          <h2 data-i18n="profile_title">Мой профиль</h2>
-        </div>
-        <div class="glass-card">
-          <form id="profileForm" class="form-stack">
-            <div class="grid-2">
-              <label class="field">
-                <span data-i18n="first_name">Имя *</span>
-                <input id="profFirstName" type="text" required />
-              </label>
-              <label class="field">
-                <span data-i18n="last_name">Фамилия *</span>
-                <input id="profLastName" type="text" required />
-              </label>
-            </div>
-            <label class="field">
-              <span data-i18n="phone">Телефон *</span>
-              <input id="profPhone" type="tel" placeholder="+375 29 000 00 00" required />
-            </label>
-
-            <div class="field">
-              <span data-i18n="address_type">Где вы проживаете?</span>
-              <div class="segmented" id="profAddrTypeGroup">
-                <button type="button" class="seg-btn active" data-addr-type="home" data-i18n="type_home">Квартира / Дом</button>
-                <button type="button" class="seg-btn" data-addr-type="dorm" data-i18n="type_dorm">Общежитие</button>
-              </div>
-            </div>
-
-            <div id="profHomeFields">
-              <label class="field">
-                <span data-i18n="home_address">Полный адрес *</span>
-                <input id="profAddress" type="text" placeholder="ул. Примерная, д. 10, кв. 25" data-i18n-placeholder="home_address_ph" />
-              </label>
-            </div>
-
-            <div id="profDormFields" class="hidden">
-              <label class="field">
-                <span data-i18n="dorm_address">Адрес общежития *</span>
-                <input id="profDormAddress" type="text" placeholder="Общежитие №1, пр-т Независимости..." data-i18n-placeholder="dorm_address_ph" />
-              </label>
-              <label class="field">
-                <span data-i18n="dorm_room">Номер комнаты *</span>
-                <input id="profDormRoom" type="text" placeholder="412" />
-              </label>
-            </div>
-
-            <button class="primary-btn full" type="submit" data-i18n="save_profile">Сохранить данные</button>
-          </form>
-        </div>
-      </section>
-
-      <!-- ADMIN PANEL TAB (Shown only for Admins) -->
-      <section id="tab-admin" class="tab-panel">
-        <div class="section-head">
-          <h2>🛠 Админ-панель</h2>
-        </div>
-
-        <div class="admin-subtabs">
-          <button class="subtab active" data-admin-pane="orders" type="button">Заказы</button>
-          <button class="subtab" data-admin-pane="menu" type="button">Меню</button>
-          <button class="subtab" data-admin-pane="payments" type="button">Оплата</button>
-          <button class="subtab" data-admin-pane="admins" type="button">Админы</button>
-          <button class="subtab" data-admin-pane="settings" type="button">Настройки</button>
-        </div>
-
-        <!-- Admin Orders -->
-        <div id="admin-pane-orders" class="admin-pane active">
-          <div id="adminOrdersList" class="orders-list"></div>
-        </div>
-
-        <!-- Admin Menu -->
-        <div id="admin-pane-menu" class="admin-pane">
-          <div class="glass-card mb-12">
-            <h3 id="menuFormTitle">➕ Добавить / Редактировать блюдо</h3>
-            <form id="adminMenuForm" class="form-stack">
-              <input id="admItemId" type="hidden" />
-              <div class="grid-2">
-                <label class="field"><span>Название (RU) *</span><input id="admNameRu" required /></label>
-                <label class="field"><span>Название (TM) *</span><input id="admNameTm" required /></label>
-              </div>
-              <div class="grid-2">
-                <label class="field"><span>Цена (BYN) *</span><input id="admPrice" type="number" step="0.01" required /></label>
-                <label class="field"><span>Старая цена</span><input id="admOldPrice" type="number" step="0.01" /></label>
-              </div>
-              <div class="grid-2">
-                <label class="field"><span>Категория</span><select id="admCategory"></select></label>
-                <label class="field"><span>Бейдж</span>
-                  <select id="admBadge">
-                    <option value="">Нет</option>
-                    <option value="hit">Хит</option>
-                    <option value="new">Новинка</option>
-                    <option value="spicy">Острое</option>
-                  </select>
-                </label>
-              </div>
-              <div class="grid-3">
-                <label class="field"><span>Вес</span><input id="admWeight" placeholder="350 г" /></label>
-                <label class="field"><span>Ккал</span><input id="admCalories" type="number" placeholder="450" /></label>
-                <label class="field"><span>Время</span><input id="admPrepTime" placeholder="20 мин" /></label>
-              </div>
-              <label class="field"><span>Описание (RU)</span><textarea id="admDescRu" rows="2"></textarea></label>
-              <label class="field"><span>Описание (TM)</span><textarea id="admDescTm" rows="2"></textarea></label>
-              <label class="field"><span>Состав (RU)</span><input id="admIngRu" /></label>
-              <label class="field"><span>Состав (TM)</span><input id="admIngTm" /></label>
-              <label class="field"><span>Ссылка на фото (URL)</span><input id="admImgUrl" type="url" placeholder="https://..." /></label>
-              <div class="grid-2">
-                <button class="primary-btn full" type="submit">💾 Сохранить блюдо</button>
-                <button id="admMenuResetBtn" class="ghost-btn full" type="button">Сбросить</button>
-              </div>
-            </form>
-          </div>
-          <div id="adminMenuList" class="admin-list"></div>
-        </div>
-
-        <!-- Admin Payments -->
-        <div id="admin-pane-payments" class="admin-pane">
-          <div class="glass-card mb-12">
-            <h3>➕ Добавить способ оплаты (IBAN / Карта)</h3>
-            <form id="adminPayForm" class="form-stack">
-              <div class="grid-2">
-                <label class="field"><span>Тип</span>
-                  <select id="payType">
-                    <option value="card">Карта</option>
-                    <option value="iban">IBAN / Счёт</option>
-                    <option value="cash">Наличные</option>
-                  </select>
-                </label>
-                <label class="field"><span>Банк</span><input id="payBank" placeholder="Belarusbank" /></label>
-              </div>
-              <div class="grid-2">
-                <label class="field"><span>Название (RU) *</span><input id="payTitleRu" required placeholder="Перевод на карту" /></label>
-                <label class="field"><span>Название (TM) *</span><input id="payTitleTm" required placeholder="Karta geçirmek" /></label>
-              </div>
-              <label class="field"><span>Номер карты / IBAN</span><input id="payAccount" placeholder="BY00 AKBB 0000 0000 0000 0000 0000" /></label>
-              <label class="field"><span>Имя получателя</span><input id="payHolder" placeholder="KAFE SKIF" /></label>
-              <button class="primary-btn full" type="submit">➕ Добавить</button>
-            </form>
-          </div>
-          <div id="adminPayList" class="admin-list"></div>
-        </div>
-
-        <!-- Admin RBAC -->
-        <div id="admin-pane-admins" class="admin-pane">
-          <div class="glass-card mb-12">
-            <h3>👥 Добавить администратора по Telegram ID</h3>
-            <form id="adminAddForm" class="form-stack">
-              <label class="field"><span>Telegram ID *</span><input id="newAdminId" type="number" required placeholder="123456789" /></label>
-              <label class="field"><span>Имя</span><input id="newAdminName" placeholder="Менеджер" /></label>
-              <button class="primary-btn full" type="submit">➕ Назначить админом</button>
-            </form>
-          </div>
-          <div id="adminUsersList" class="admin-list"></div>
-        </div>
-
-        <!-- Admin Settings -->
-        <div id="admin-pane-settings" class="admin-pane">
-          <div class="glass-card">
-            <h3>⚙️ Настройки кафе</h3>
-            <form id="adminSettingsForm" class="form-stack">
-              <label class="field"><span>Стоимость доставки (BYN)</span><input id="setDeliveryFee" type="number" step="0.1" /></label>
-              <label class="field"><span>Часы работы</span><input id="setWorkHours" placeholder="10:00 - 23:00" /></label>
-              <label class="field"><span>Телефон кафе</span><input id="setPhone" /></label>
-              <label class="field"><span>Статус кафе</span>
-                <select id="setIsOpen">
-                  <option value="1">Открыто (принимает заказы)</option>
-                  <option value="0">Закрыто</option>
-                </select>
-              </label>
-              <button class="primary-btn full" type="submit">💾 Сохранить настройки</button>
-            </form>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- BOTTOM NAV -->
-    <nav class="bottom-nav">
-      <button class="nav-btn active" data-tab="menu" type="button">
-        <span>🍽️</span><small data-i18n="nav_menu">Меню</small>
+      <button class="icon-btn" id="profileBtn" title="Profile" aria-label="Profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
       </button>
-      <button class="nav-btn" data-tab="cart" type="button">
-        <span class="nav-icon-wrap">🛒<b id="cartBadge" class="badge hidden">0</b></span>
-        <small data-i18n="nav_cart">Корзина</small>
-      </button>
-      <button class="nav-btn" data-tab="orders" type="button">
-        <span>📦</span><small data-i18n="nav_orders">Заказы</small>
-      </button>
-      <button class="nav-btn" data-tab="profile" type="button">
-        <span>👤</span><small data-i18n="nav_profile">Профиль</small>
-      </button>
-      <button id="adminNavBtn" class="nav-btn hidden" data-tab="admin" type="button">
-        <span>🛠</span><small>Админ</small>
-      </button>
-    </nav>
-  </div>
+    </div>
+  </header>
 
-  <!-- ONBOARDING MODAL (Mandatory first entry) -->
-  <div id="onboardingModal" class="modal hidden">
-    <div class="modal-backdrop"></div>
+  <!-- Main Content -->
+  <main class="container">
+    <!-- TAB: MENU -->
+    <section id="tab-menu" class="tab-panel active">
+      <div class="hero-card">
+        <img src="assets/hero-banner.png" alt="Kafe Skif Banner" class="hero-img" />
+      </div>
+
+      <div class="closed-banner hidden" id="closedBanner"></div>
+      <div class="preview-banner hidden" id="previewBanner"></div>
+
+      <!-- Search + Delivery Pill -->
+      <div class="search-row">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="text" id="searchInput" placeholder="Поиск блюд..." autocomplete="off" />
+          <button class="clear-search hidden" id="clearSearchBtn">×</button>
+        </div>
+      </div>
+
+      <!-- Category Pills -->
+      <div class="categories-strip" id="categoriesStrip"></div>
+
+      <!-- Menu Grid -->
+      <div class="section-head">
+        <h2 id="menuSectionTitle">Меню</h2>
+        <span class="delivery-chip" id="deliveryChip">🚚 Доставка 10 BYN</span>
+      </div>
+      <div class="dishes-grid" id="dishesGrid">
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+      <div class="empty-state hidden" id="menuEmptyState"></div>
+    </section>
+
+    <!-- TAB: ORDERS -->
+    <section id="tab-orders" class="tab-panel">
+      <div class="section-head">
+        <h2 data-i18n="my_orders">Мои заказы</h2>
+        <button class="ghost-btn-sm" id="refreshOrdersBtn" data-i18n="refresh">Обновить</button>
+      </div>
+      <div id="ordersList" class="orders-list"></div>
+    </section>
+
+    <!-- TAB: PROFILE -->
+    <section id="tab-profile" class="tab-panel">
+      <div class="section-head">
+        <h2 data-i18n="profile">Профиль</h2>
+      </div>
+      <div class="glass-card" id="profileCard"></div>
+    </section>
+
+    <!-- TAB: ADMIN -->
+    <section id="tab-admin" class="tab-panel">
+      <div class="section-head">
+        <h2>👑 <span data-i18n="admin_panel">Админ-панель</span></h2>
+        <button class="ghost-btn-sm" id="adminRefreshBtn" data-i18n="refresh">Обновить</button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid" id="adminKpiGrid"></div>
+
+      <!-- Admin Sub-Tabs -->
+      <div class="admin-subtabs" id="adminSubTabs">
+        <button class="subtab-btn active" data-sub="orders" data-i18n="adm_orders">Заказы</button>
+        <button class="subtab-btn" data-sub="menu" data-i18n="adm_menu">Блюда</button>
+        <button class="subtab-btn" data-sub="payments" data-i18n="adm_payments">Оплата</button>
+        <button class="subtab-btn" data-sub="admins" data-i18n="adm_admins">Админы</button>
+        <button class="subtab-btn" data-sub="settings" data-i18n="adm_settings">Настройки</button>
+      </div>
+
+      <div id="adminSubContent" class="admin-sub-content"></div>
+    </section>
+  </main>
+
+  <!-- Floating Sticky Cart Bar -->
+  <button class="floating-cart hidden" id="floatingCartBtn">
+    <div class="fc-left">
+      <span class="fc-count" id="fcCount">0</span>
+      <span class="fc-label" data-i18n="open_cart">Корзина</span>
+    </div>
+    <div class="fc-right">
+      <span class="fc-total" id="fcTotal">0.00 BYN</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+    </div>
+  </button>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" data-tab="menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span data-i18n="nav_menu">Меню</span>
+    </button>
+    <button class="nav-btn" data-tab="orders">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l2 4v14H4V7l2-4Z"/><path d="M4 7h16M9 12h6"/></svg>
+      <span data-i18n="nav_orders">Заказы</span>
+      <span class="nav-badge hidden" id="navOrdersBadge">0</span>
+    </button>
+    <button class="nav-btn" data-tab="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      <span data-i18n="nav_profile">Профиль</span>
+    </button>
+    <button class="nav-btn hidden" data-tab="admin" id="navAdminBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.6 5.3L20.5 8l-4.2 4.1 1 5.9L12 15.2 6.7 18l1-5.9L3.5 8l5.9-.7L12 2Z"/></svg>
+      <span data-i18n="nav_admin">Админ</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: Mandatory First-Entry Onboarding / Profile Edit -->
+  <div class="modal-backdrop hidden" id="onboardingModal">
     <div class="modal-sheet">
-      <div class="modal-header">
-        <img src="./assets/logo.svg" alt="Skif" class="mini-logo" />
-        <div>
-          <h2 data-i18n="onb_title">Добро пожаловать в Kafe Skif!</h2>
-          <p data-i18n="onb_sub">Заполните данные один раз для быстрой доставки</p>
+      <div class="modal-handle"></div>
+      <div class="modal-header-brand">
+        <img src="assets/logo.png" alt="Skif" class="modal-logo" />
+        <div class="lang-switch">
+          <button class="lang-btn active" data-lang="ru">RU</button>
+          <button class="lang-btn" data-lang="tm">TM</button>
         </div>
       </div>
+      <h3 class="modal-title" id="obTitle">Добро пожаловать в Kafe Skif</h3>
+      <p class="modal-sub" id="obSub">Заполните данные для быстрой доставки (один раз).</p>
       <form id="onboardingForm" class="form-stack">
-        <div class="grid-2">
+        <div class="form-row-2">
           <label class="field">
             <span data-i18n="first_name">Имя *</span>
-            <input id="onbFirstName" type="text" required />
+            <input type="text" id="obFirstName" required maxlength="60" placeholder="Аташ" />
           </label>
           <label class="field">
             <span data-i18n="last_name">Фамилия *</span>
-            <input id="onbLastName" type="text" required />
+            <input type="text" id="obLastName" required maxlength="60" placeholder="Беглиев" />
           </label>
         </div>
         <label class="field">
           <span data-i18n="phone">Телефон *</span>
-          <input id="onbPhone" type="tel" placeholder="+375 29 000 00 00" required />
+          <input type="tel" id="obPhone" required maxlength="32" placeholder="+375 29 000-00-00" />
         </label>
         <div class="field">
-          <span data-i18n="address_type">Где вы проживаете?</span>
-          <div class="segmented" id="onbAddrTypeGroup">
-            <button type="button" class="seg-btn active" data-addr-type="home" data-i18n="type_home">Квартира / Дом</button>
-            <button type="button" class="seg-btn" data-addr-type="dorm" data-i18n="type_dorm">Общежитие</button>
+          <span data-i18n="address_type">Тип адреса *</span>
+          <div class="segmented" id="obAddrTypeGroup">
+            <button type="button" class="seg-btn active" data-type="home" data-i18n="addr_home">🏠 Дом / Кв.</button>
+            <button type="button" class="seg-btn" data-type="dorm" data-i18n="addr_dorm">🏢 Общежитие</button>
           </div>
         </div>
-        <div id="onbHomeFields">
+        <div id="obHomeFields">
           <label class="field">
-            <span data-i18n="home_address">Полный адрес *</span>
-            <input id="onbAddress" type="text" placeholder="ул. Примерная, д. 10, кв. 25" data-i18n-placeholder="home_address_ph" />
+            <span data-i18n="full_address">Улица, дом, подъезд, квартира *</span>
+            <input type="text" id="obAddressText" maxlength="220" placeholder="пр-т Независимости 65, кв. 14" />
           </label>
         </div>
-        <div id="onbDormFields" class="hidden">
+        <div id="obDormFields" class="hidden">
           <label class="field">
-            <span data-i18n="dorm_address">Адрес общежития *</span>
-            <input id="onbDormAddress" type="text" placeholder="Общежитие №1, пр-т Независимости..." data-i18n-placeholder="dorm_address_ph" />
+            <span data-i18n="dorm_name">Общежитие (номер / адрес) *</span>
+            <input type="text" id="obDormName" maxlength="140" placeholder="Общежитие №15, ул. Сурганова" />
           </label>
-          <label class="field">
-            <span data-i18n="dorm_room">Номер комнаты *</span>
-            <input id="onbDormRoom" type="text" placeholder="412" />
+          <label class="field" style="margin-top:10px">
+            <span data-i18n="room_number">Номер комнаты / этаж *</span>
+            <input type="text" id="obRoomNumber" maxlength="40" placeholder="комн. 412, 4 этаж" />
           </label>
         </div>
-        <button class="primary-btn large full" type="submit" data-i18n="onb_save">Сохранить и открыть меню</button>
+        <div class="modal-btn-row">
+          <button type="button" class="ghost-btn hidden" id="obCancelBtn" data-i18n="cancel">Отмена</button>
+          <button type="submit" class="gold-btn" id="obSaveBtn" data-i18n="save_continue">Сохранить и открыть меню</button>
+        </div>
       </form>
     </div>
   </div>
 
-  <!-- DISH DETAIL MODAL -->
-  <div id="dishModal" class="modal hidden">
-    <div class="modal-backdrop" data-close-modal="dishModal"></div>
-    <div class="modal-sheet dish-sheet">
-      <button class="modal-close" type="button" data-close-modal="dishModal">✕</button>
+  <!-- MODAL: Dish Detail -->
+  <div class="modal-backdrop hidden" id="dishModal">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <button class="modal-close" data-close="dishModal">×</button>
       <div id="dishModalBody"></div>
     </div>
   </div>
 
-  <!-- TOAST -->
-  <div id="toast" class="toast hidden"></div>
+  <!-- MODAL: Cart & Checkout -->
+  <div class="modal-backdrop hidden" id="cartModal">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="modal-handle"></div>
+      <button class="modal-close" data-close="cartModal">×</button>
+      <h3 class="modal-title" data-i18n="cart_title">Ваш заказ</h3>
+      <div id="cartItemsList" class="cart-items-list"></div>
 
-  <script src="./app.js"></script>
+      <!-- Editable Address inside Checkout -->
+      <div class="checkout-block" id="checkoutAddressBlock">
+        <div class="cb-head">
+          <span class="cb-title">📍 <span data-i18n="delivery_addr">Адрес доставки</span></span>
+          <button type="button" class="link-btn" id="toggleEditCheckoutAddrBtn" data-i18n="edit">Изменить</button>
+        </div>
+        <div id="checkoutAddrPreview" class="cb-preview"></div>
+        <div id="checkoutAddrEditor" class="hidden form-stack" style="margin-top:10px">
+          <div class="segmented" id="coAddrTypeGroup">
+            <button type="button" class="seg-btn active" data-type="home" data-i18n="addr_home">🏠 Дом / Кв.</button>
+            <button type="button" class="seg-btn" data-type="dorm" data-i18n="addr_dorm">🏢 Общежитие</button>
+          </div>
+          <div id="coHomeFields">
+            <input type="text" id="coAddressText" class="input-dark" placeholder="Улица, дом, кв." />
+          </div>
+          <div id="coDormFields" class="hidden form-row-2">
+            <input type="text" id="coDormName" class="input-dark" placeholder="Общежитие №..." />
+            <input type="text" id="coRoomNumber" class="input-dark" placeholder="Комната №" />
+          </div>
+          <input type="tel" id="coPhone" class="input-dark" placeholder="Телефон" />
+          <label class="checkbox-row">
+            <input type="checkbox" id="coSaveAddrCheck" checked />
+            <span data-i18n="save_as_default">Сохранить как основной адрес</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Payment Methods -->
+      <div class="checkout-block">
+        <div class="cb-head">
+          <span class="cb-title">💳 <span data-i18n="payment_method">Способ оплаты</span></span>
+        </div>
+        <div id="paymentMethodsList" class="pay-list"></div>
+      </div>
+
+      <!-- Comment -->
+      <div class="checkout-block">
+        <label class="field">
+          <span>💬 <span data-i18n="order_comment">Комментарий к заказу</span></span>
+          <textarea id="orderComment" rows="2" maxlength="300" placeholder="Без лука, приборы на 2 персоны..."></textarea>
+        </label>
+      </div>
+
+      <!-- Totals -->
+      <div class="totals-card">
+        <div class="t-row"><span data-i18n="subtotal">Блюда</span><span id="coSubtotal">0.00 BYN</span></div>
+        <div class="t-row"><span data-i18n="delivery">Доставка</span><span id="coDelivery">10.00 BYN</span></div>
+        <div class="t-row grand"><span data-i18n="total">Итого к оплате</span><span id="coTotal">10.00 BYN</span></div>
+      </div>
+
+      <button class="gold-btn full-btn" id="submitOrderBtn" data-i18n="confirm_order">Подтвердить заказ</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Order Success -->
+  <div class="modal-backdrop hidden" id="successModal">
+    <div class="modal-sheet center-sheet">
+      <div class="success-ring">✓</div>
+      <h3 class="modal-title" data-i18n="order_success_title">Заказ принят!</h3>
+      <div class="order-code-pill" id="successOrderCode">#SKF-0000</div>
+      <p class="modal-sub" id="successOrderMsg"></p>
+      <button class="gold-btn full-btn" id="successCloseBtn" data-i18n="great">Отлично</button>
+    </div>
+  </div>
+
+  <!-- MODAL: Admin Dish Editor -->
+  <div class="modal-backdrop hidden" id="adminDishModal">
+    <div class="modal-sheet modal-sheet-tall">
+      <div class="modal-handle"></div>
+      <button class="modal-close" data-close="adminDishModal">×</button>
+      <h3 class="modal-title" id="adminDishModalTitle">Добавить блюдо</h3>
+      <form id="adminDishForm" class="form-stack">
+        <input type="hidden" id="adId" />
+        <label class="field">
+          <span>Категория *</span>
+          <select id="adCategory" required></select>
+        </label>
+        <div class="form-row-2">
+          <label class="field"><span>Название (RU) *</span><input type="text" id="adNameRu" required /></label>
+          <label class="field"><span>Ady (TM)</span><input type="text" id="adNameTm" /></label>
+        </div>
+        <div class="form-row-2">
+          <label class="field"><span>Цена (BYN) *</span><input type="number" step="0.01" min="0.01" id="adPrice" required /></label>
+          <label class="field"><span>Старая цена (скидка)</span><input type="number" step="0.01" min="0" id="adOldPrice" /></label>
+        </div>
+        <div class="form-row-3">
+          <label class="field"><span>Вес</span><input type="text" id="adWeight" placeholder="350 г" /></label>
+          <label class="field"><span>Ккал</span><input type="number" id="adCalories" placeholder="540" /></label>
+          <label class="field"><span>Время</span><input type="text" id="adPrepTime" placeholder="20 мин" /></label>
+        </div>
+        <label class="field">
+          <span>Бейдж</span>
+          <select id="adBadge">
+            <option value="">Без бейджа</option>
+            <option value="hit">ХИТ / HIT</option>
+            <option value="new">НОВИНКА / TÄZE</option>
+            <option value="spicy">ОСТРОЕ / AJY</option>
+            <option value="veg">ВЕГ / WEG</option>
+          </select>
+        </label>
+        <label class="field"><span>Описание (RU)</span><textarea id="adDescRu" rows="2"></textarea></label>
+        <label class="field"><span>Beýany (TM)</span><textarea id="adDescTm" rows="2"></textarea></label>
+        <label class="field"><span>Состав (RU)</span><input type="text" id="adIngRu" placeholder="Говядина, рис, специи..." /></label>
+        <label class="field"><span>Düzümi (TM)</span><input type="text" id="adIngTm" /></label>
+        <div class="field">
+          <span>Фото (URL, /api/tg-file/... или загрузка с телефона)</span>
+          <input type="text" id="adImageUrl" placeholder="https://... или images/plov.png" />
+          <div class="upload-row">
+            <label class="ghost-btn-sm upload-lbl">
+              📷 Выбрать фото
+              <input type="file" id="adImageFile" accept="image/*" hidden />
+            </label>
+            <span class="hint-sm" id="adImageHint">Автосжатие до ~200 KB</span>
+          </div>
+          <img id="adImagePreview" class="dish-form-preview hidden" alt="Preview" />
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="adAvailable" checked />
+          <span>В наличии (показывать клиентам)</span>
+        </label>
+        <button type="submit" class="gold-btn full-btn">Сохранить блюдо</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast" id="toast"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
