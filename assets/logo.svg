@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1a120b"/>
+      <stop offset="100%" stop-color="#0b0907"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f7d774"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#9e7419"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="54" fill="url(#bg)"/>
+  <circle cx="120" cy="120" r="98" fill="none" stroke="url(#gold)" stroke-width="3" stroke-opacity="0.75"/>
+  <path d="M98 76 C94 64, 104 58, 100 46" fill="none" stroke="url(#gold)" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M120 72 C116 58, 126 50, 122 36" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M142 76 C138 64, 148 58, 144 46" fill="none" stroke="url(#gold)" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M64 134 C64 98, 176 98, 176 134 Z" fill="url(#gold)"/>
+  <circle cx="120" cy="92" r="8" fill="url(#gold)"/>
+  <rect x="52" y="139" width="136" height="9" rx="4.5" fill="url(#gold)"/>
+  <text x="120" y="176" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="34" letter-spacing="5" fill="url(#gold)">SKIF</text>
+  <text x="120" y="196" text-anchor="middle" font-family="Arial, sans-serif" font-weight="600" font-size="11" letter-spacing="4" fill="#e6cfa0">KAFE • BISTRO</text>
+</svg>
