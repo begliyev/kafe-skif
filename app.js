@@ -167,7 +167,31 @@
   function payLabel(p) { return (state.lang === 'tm' ? (p.label_tm || p.label_ru) : p.label_ru) || ''; }
   function payNote(p) { return (state.lang === 'tm' ? (p.note_tm || p.note_ru) : p.note_ru) || ''; }
 
+  // Opened from the bot's keyboard button: no server calls, the order goes through Telegram
+  const VIA_TG = new URLSearchParams(location.search).has('kb');
   async function api(path, options = {}) {
+    if (!VIA_TG) return netApi(path, options);
+    const saved = () => { try { return JSON.parse(localStorage.getItem('skif_user')); } catch { return null; } };
+    if (path === '/api/bootstrap') {
+      const r = await fetch(`menu.json?t=${Date.now()}`);
+      if (!r.ok) throw new Error('menu.json: ' + r.status);
+      return { ...(await r.json()), user: saved(), telegram_authenticated: true };
+    }
+    if (path === '/api/profile') {
+      const user = { ...options.body, is_onboarded: 1 };
+      try { localStorage.setItem('skif_user', JSON.stringify(user)); } catch {}
+      return { ok: true, user };
+    }
+    if (path === '/api/orders') {
+      const data = JSON.stringify({ p: saved(), o: options.body });
+      if (new Blob([data]).size > 4096) throw new Error('Слишком большой заказ / Sargyt gaty uly');
+      tg.sendData(data);
+      return { ok: true, order: { order_code: '…' } };
+    }
+    return { ok: true, orders: [] };
+  }
+
+  async function netApi(path, options = {}) {
     const headers = { ...(options.headers || {}) };
     if (options.body && typeof options.body !== 'string') {
       headers['Content-Type'] = 'application/json';
