@@ -1,953 +1,1175 @@
-// Kafe Skif - Telegram WebApp Frontend
-// Bilingual: RU (default) / TM (switchable)
-// Integrated with Cloudflare Worker + D1 API & hosted on GitHub Pages (*.github.io)
+/**
+ * Kafe Skif v5.0 — Frontend WebApp (GitHub Pages -> Cloudflare Pages API)
+ * Bilingual RU (default) / TM • Mandatory Onboarding • Bulk 50x Cart • Admin CRUD
+ */
+(function () {
+  'use strict';
 
-const tg = window.Telegram?.WebApp || null;
-if (tg) {
-  tg.ready();
-  tg.expand();
-  try {
-    tg.setHeaderColor('#0c0a08');
-    tg.setBackgroundColor('#0c0a08');
-  } catch {}
-}
+  const CONFIG = window.KAFE_CONFIG || { API_BASE_URL: '', DEFAULT_LANG: 'ru' };
+  const API_BASE = String(CONFIG.API_BASE_URL || '').replace(/\/+$/, '');
+  const tg = window.Telegram?.WebApp || null;
 
-const API_BASE = (window.APP_CONFIG?.API_BASE_URL || '').replace(/\/+$/, '');
-
-const I18N = {
-  ru: {
-    open: '● Открыто',
-    closed: '● Закрыто',
-    hero_kicker: 'Восточная и европейская кухня',
-    hero_title: 'Горячие блюда прямо к вашей двери',
-    delivery_prefix: '🛵 Доставка',
-    search_placeholder: 'Поиск блюд...',
-    all_categories: 'Все',
-    cart_title: 'Ваша корзина',
-    clear: 'Очистить',
-    cart_empty: 'Корзина пока пуста',
-    cart_empty_sub: 'Добавьте вкусные блюда из меню',
-    go_menu: 'Перейти в меню',
-    delivery_details: 'Данные доставки',
-    edit: 'Изменить',
-    payment_method: 'Способ оплаты',
-    comment_title: 'Комментарий к заказу',
-    comment_placeholder: 'Без лука, позвонить у подъезда...',
-    subtotal: 'Блюда',
-    delivery_fee: 'Доставка',
-    total: 'Итого к оплате',
-    place_order: 'Оформить заказ',
-    orders_title: 'Мои заказы',
-    profile_title: 'Мой профиль',
-    first_name: 'Имя *',
-    last_name: 'Фамилия *',
-    phone: 'Телефон *',
-    address_type: 'Где вы проживаете?',
-    type_home: 'Квартира / Дом',
-    type_dorm: 'Общежитие',
-    home_address: 'Полный адрес *',
-    home_address_ph: 'ул. Примерная, д. 10, кв. 25',
-    dorm_address: 'Адрес общежития *',
-    dorm_address_ph: 'Общежитие №1, пр-т Независимости...',
-    dorm_room: 'Номер комнаты *',
-    save_profile: 'Сохранить данные',
-    nav_menu: 'Меню',
-    nav_cart: 'Корзина',
-    nav_orders: 'Заказы',
-    nav_profile: 'Профиль',
-    onb_title: 'Добро пожаловать в Kafe Skif!',
-    onb_sub: 'Заполните данные один раз для быстрой доставки',
-    onb_save: 'Сохранить и открыть меню',
-    add_to_cart: 'В корзину',
-    ingredients: 'Состав',
-    badge_hit: 'Хит',
-    badge_new: 'Новинка',
-    badge_spicy: 'Острое',
-    room: 'Комната',
-    dorm: 'Общежитие',
-    no_orders: 'У вас пока нет заказов',
-    saved_ok: 'Данные сохранены ✅',
-    order_sent: 'Заказ отправлен администраторам! 🎉',
-    fill_profile_first: 'Сначала заполните данные доставки',
-    status: {
-      new: '🆕 Новый',
-      confirmed: '✅ Принят',
-      cooking: '👨‍🍳 Готовится',
-      delivering: '🛵 В пути',
-      completed: '🎉 Доставлен',
-      cancelled: '❌ Отменён',
-    },
-  },
-  tm: {
-    open: '● Açyk',
-    closed: '● Ýapyk',
-    hero_kicker: 'Gündogar we Ýewropa aşhanasy',
-    hero_title: 'Gyzgyn naharlar göni gapyňyza',
-    delivery_prefix: '🛵 Eltip bermek',
-    search_placeholder: 'Nahar gözle...',
-    all_categories: 'Hemmesi',
-    cart_title: 'Sebediňiz',
-    clear: 'Arassala',
-    cart_empty: 'Sebet häzirlikçe boş',
-    cart_empty_sub: 'Menýudan tagamly naharlary saýlaň',
-    go_menu: 'Menýua geç',
-    delivery_details: 'Eltip bermek maglumatlary',
-    edit: 'Üýtget',
-    payment_method: 'Töleg görnüşi',
-    comment_title: 'Sargyt üçin bellik',
-    comment_placeholder: 'Sogansyz, jaň ediň...',
-    subtotal: 'Naharlar',
-    delivery_fee: 'Eltip bermek',
-    total: 'Jemi töleg',
-    place_order: 'Sargyt et',
-    orders_title: 'Sargytlarym',
-    profile_title: 'Profilim',
-    first_name: 'Adyňyz *',
-    last_name: 'Familiýaňyz *',
-    phone: 'Telefon belgisi *',
-    address_type: 'Nirede ýaşaýarsyňyz?',
-    type_home: 'Kwartira / Öý',
-    type_dorm: 'Obşejitiýa',
-    home_address: 'Doly salgyňyz *',
-    home_address_ph: 'Köçe, jaý, kwartira...',
-    dorm_address: 'Obşejitiýa salgysy *',
-    dorm_address_ph: 'Obşejitiýa №1, köçe...',
-    dorm_room: 'Otag belgisi *',
-    save_profile: 'Maglumatlary ýatda sakla',
-    nav_menu: 'Menýu',
-    nav_cart: 'Sebet',
-    nav_orders: 'Sargytlar',
-    nav_profile: 'Profil',
-    onb_title: 'Kafe Skif-e hoş geldiňiz!',
-    onb_sub: 'Çalt eltip bermek üçin maglumatlary bir gezek dolduryň',
-    onb_save: 'Ýatda sakla we menýuny aç',
-    add_to_cart: 'Sebede goş',
-    ingredients: 'Düzümi',
-    badge_hit: 'Hit',
-    badge_new: 'Täze',
-    badge_spicy: 'Ajy',
-    room: 'Otag',
-    dorm: 'Obşejitiýa',
-    no_orders: 'Häzirlikçe sargydyňyz ýok',
-    saved_ok: 'Maglumatlar ýatda saklandy ✅',
-    order_sent: 'Sargyt adminlere ugradyldy! 🎉',
-    fill_profile_first: 'Ilki bilen eltip bermek maglumatlaryny dolduryň',
-    status: {
-      new: '🆕 Täze',
-      confirmed: '✅ Kabul edildi',
-      cooking: '👨‍🍳 Taýýarlanýar',
-      delivering: '🛵 Ýolda',
-      completed: '🎉 Gowşuryldy',
-      cancelled: '❌ Ýatyryldy',
-    },
-  },
-};
-
-const state = {
-  lang: localStorage.getItem('skif_lang') || 'ru',
-  user: getTelegramUser(),
-  customer: JSON.parse(localStorage.getItem('skif_customer') || 'null'),
-  isAdmin: false,
-  settings: { delivery_fee: '10', currency: 'BYN', work_hours: '10:00 - 23:00', is_open: '1' },
-  categories: [],
-  items: [],
-  paymentMethods: [],
-  selectedCategory: 'all',
-  searchQuery: '',
-  cart: JSON.parse(localStorage.getItem('skif_cart') || '{}'),
-  selectedPaymentId: null,
-  profAddrType: 'home',
-  onbAddrType: 'home',
-};
-
-function getTelegramUser() {
-  if (tg?.initDataUnsafe?.user) return tg.initDataUnsafe.user;
-  let localId = Number(localStorage.getItem('skif_guest_id') || 0);
-  if (!localId) {
-    localId = Math.floor(100000000 + Math.random() * 899999999);
-    localStorage.setItem('skif_guest_id', String(localId));
+  if (tg) {
+    try {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor?.('#0a0806');
+      tg.setBackgroundColor?.('#080706');
+    } catch {}
   }
-  return { id: localId, first_name: '', last_name: '', username: '' };
-}
 
-function t(key) {
-  return I18N[state.lang]?.[key] ?? I18N.ru[key] ?? key;
-}
+  const I18N = {
+    ru: {
+      open: 'Открыто', closed: 'Закрыто',
+      all: 'Все', menu: 'Меню', search_ph: 'Поиск блюд...',
+      delivery_badge: fee => `🚚 Доставка ${fee} BYN`,
+      closed_msg: '🔴 Кафе сейчас закрыто. Заказы временно не принимаются.',
+      preview_msg: 'ℹ️ Режим предпросмотра. Для оформления заказа откройте приложение через Telegram-бота.',
+      add: '+ Добавить', no_dishes: 'Блюда не найдены.',
+      my_orders: 'Мои заказы', refresh: 'Обновить', profile: 'Профиль',
+      admin_panel: 'Админ-панель',
+      adm_orders: 'Заказы', adm_menu: 'Блюда', adm_payments: 'Оплата', adm_admins: 'Админы', adm_settings: 'Настройки',
+      open_cart: 'Корзина', nav_menu: 'Меню', nav_orders: 'Заказы', nav_profile: 'Профиль', nav_admin: 'Админ',
+      ob_title: 'Добро пожаловать в Kafe Skif', ob_sub: 'Заполните данные для быстрой доставки (один раз).',
+      ob_edit_title: 'Изменить профиль и адрес', ob_edit_sub: 'Обновите контактные данные для доставки.',
+      first_name: 'Имя *', last_name: 'Фамилия *', phone: 'Телефон *',
+      address_type: 'Тип адреса *', addr_home: '🏠 Дом / Кв.', addr_dorm: '🏢 Общежитие',
+      full_address: 'Улица, дом, подъезд, квартира *',
+      dorm_name: 'Общежитие (номер / адрес) *', room_number: 'Номер комнаты / этаж *',
+      cancel: 'Отмена', save_continue: 'Сохранить и открыть меню', save: 'Сохранить',
+      cart_title: 'Ваш заказ', cart_empty: 'Корзина пуста. Добавьте вкусные блюда из меню!',
+      delivery_addr: 'Адрес доставки', edit: 'Изменить', save_as_default: 'Сохранить как основной адрес',
+      payment_method: 'Способ оплаты', copy: 'Копировать', copied: 'Скопировано!',
+      order_comment: 'Комментарий к заказу', subtotal: 'Блюда', delivery: 'Доставка', total: 'Итого к оплате',
+      confirm_order: 'Подтвердить заказ', submitting: 'Отправка...',
+      order_success_title: 'Заказ принят!', great: 'Отлично',
+      order_success_msg: 'Ваш чек отправлен администраторам. Вы получите уведомление о статусе в боте!',
+      no_orders: 'У вас пока нет заказов.',
+      ingredients: 'Состав', weight: 'Вес', calories: 'Ккал', prep: 'Время',
+      add_to_cart: (qty, sum) => `В корзину • ${qty} шт • ${sum} BYN`,
+      status: {
+        new: 'Новый', accepted: 'Принят', cooking: 'Готовится',
+        delivering: 'В пути', delivered: 'Доставлен', cancelled: 'Отменён',
+      },
+      badges: { hit: 'ХИТ', new: 'НОВИНКА', spicy: 'ОСТРОЕ', veg: 'ВЕГ' },
+      edit_profile: 'Редактировать данные', tg_id: 'Telegram ID',
+    },
+    tm: {
+      open: 'Açyk', closed: 'Ýapyk',
+      all: 'Hemmesi', menu: 'Menýu', search_ph: 'Nahar gözle...',
+      delivery_badge: fee => `🚚 Eltip bermek ${fee} BYN`,
+      closed_msg: '🔴 Kafe häzir ýapyk. Sargytlar wagtlaýyn kabul edilmeýär.',
+      preview_msg: 'ℹ️ Öňünden görmek tertibi. Sargyt etmek üçin Telegram botyň içinden açyň.',
+      add: '+ Goş', no_dishes: 'Nahar tapylmady.',
+      my_orders: 'Sargytlarym', refresh: 'Täzele', profile: 'Profil',
+      admin_panel: 'Admin panel',
+      adm_orders: 'Sargytlar', adm_menu: 'Naharlar', adm_payments: 'Töleg', adm_admins: 'Adminler', adm_settings: 'Sazlamalar',
+      open_cart: 'Sebet', nav_menu: 'Menýu', nav_orders: 'Sargytlar', nav_profile: 'Profil', nav_admin: 'Admin',
+      ob_title: 'Kafe Skif-e hoş geldiňiz', ob_sub: 'Çalt eltip bermek üçin maglumatlaryňyzy bir gezek dolduryň.',
+      ob_edit_title: 'Profili we salgyny üýtgetmek', ob_edit_sub: 'Eltip bermek üçin maglumatlary täzeläň.',
+      first_name: 'Ady *', last_name: 'Familiýasy *', phone: 'Telefon *',
+      address_type: 'Salgy görnüşi *', addr_home: '🏠 Öý / Kwartira', addr_dorm: '🏢 Umumy ýaşaýyş',
+      full_address: 'Köçe, jaý, podezd, öý *',
+      dorm_name: 'Umumy ýaşaýyş jaýy (belgisi / salgysy) *', room_number: 'Otag belgisi / gat *',
+      cancel: 'Ýatyr', save_continue: 'Ýatda sakla we menýuny aç', save: 'Ýatda sakla',
+      cart_title: 'Siziň sargydyňyz', cart_empty: 'Sebet boş. Menýudan tagamly nahar saýlaň!',
+      delivery_addr: 'Eltip bermek salgysy', edit: 'Üýtget', save_as_default: 'Esasy salgy hökmünde ýatda sakla',
+      payment_method: 'Töleg görnüşi', copy: 'Göçür', copied: 'Göçürildi!',
+      order_comment: 'Sargyt barada bellik', subtotal: 'Naharlar', delivery: 'Eltip bermek', total: 'Jemi töleg',
+      confirm_order: 'Sargydy tassykla', submitting: 'Ugradylýar...',
+      order_success_title: 'Sargyt kabul edildi!', great: 'Ajayyp',
+      order_success_msg: 'Çegiňiz adminlere ugradyldy. Ýagdaýy barada botdan habar alarsyňyz!',
+      no_orders: 'Häzirlikçe sargydyňyz ýok.',
+      ingredients: 'Düzümi', weight: 'Agramy', calories: 'Kkal', prep: 'Wagty',
+      add_to_cart: (qty, sum) => `Sebede • ${qty} sany • ${sum} BYN`,
+      status: {
+        new: 'Täze', accepted: 'Kabul edildi', cooking: 'Taýýarlanýar',
+        delivering: 'Ýolda', delivered: 'Gowşuryldy', cancelled: 'Ýatyryldy',
+      },
+      badges: { hit: 'HIT', new: 'TÄZE', spicy: 'AJY', veg: 'WEG' },
+      edit_profile: 'Maglumatlary üýtget', tg_id: 'Telegram ID',
+    },
+  };
 
-function toast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.remove('hidden');
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
-}
+  const state = {
+    lang: localStorage.getItem('skif_lang') || CONFIG.DEFAULT_LANG || 'ru',
+    settings: { cafe_name: 'Kafe Skif', delivery_fee: '10', cafe_open: '1', work_hours: '10:00 – 23:00' },
+    categories: [],
+    products: [],
+    payment_methods: [],
+    user: null,
+    tgAuthed: false,
+    isAdmin: false,
+    isOwner: false,
+    activeCategory: 'all',
+    searchQuery: '',
+    cart: safeLoadCart(),
+    selectedPaymentId: null,
+    adminSubTab: 'orders',
+    adminData: null,
+    obAddressType: 'home',
+    coAddressType: 'home',
+    obMandatory: false,
+    activeOrdersCount: 0,
+  };
 
-function getHeaders(extra = {}) {
-  const h = { 'Content-Type': 'application/json', ...extra };
-  if (tg?.initData) h['X-Telegram-Init-Data'] = tg.initData;
-  if (state.user?.id) h['X-Admin-Id'] = String(state.user.id);
-  return h;
-}
+  function t(key, ...args) {
+    const val = I18N[state.lang]?.[key] ?? I18N.ru[key] ?? key;
+    return typeof val === 'function' ? val(...args) : val;
+  }
 
-async function apiFetch(path, opts = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...opts,
-    headers: getHeaders(opts.headers || {}),
-  });
-  const data = await res.json().catch(() => ({ ok: false }));
-  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-  return data;
-}
+  function escHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
 
-function applyLanguage() {
-  document.documentElement.lang = state.lang;
-  document.querySelectorAll('[data-i18n]').forEach((el) => {
-    const key = el.getAttribute('data-i18n');
-    el.textContent = t(key);
-  });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
-    const key = el.getAttribute('data-i18n-placeholder');
-    el.setAttribute('placeholder', t(key));
-  });
-  document.querySelector('.lang-ru')?.classList.toggle('active', state.lang === 'ru');
-  document.querySelector('.lang-tm')?.classList.toggle('active', state.lang === 'tm');
+  function money(n) {
+    const num = Number(n);
+    return Number.isFinite(num) ? num.toFixed(2) : '0.00';
+  }
 
-  const isOpen = String(state.settings.is_open) !== '0';
-  const badge = document.getElementById('statusBadge');
-  badge.textContent = isOpen ? t('open') : t('closed');
-  badge.className = `status-pill ${isOpen ? 'open' : 'closed'}`;
+  function haptic(type = 'light') {
+    try { tg?.HapticFeedback?.impactOccurred?.(type); } catch {}
+  }
 
-  const fee = Number(state.settings.delivery_fee ?? 10);
-  const cur = state.settings.currency || 'BYN';
-  document.getElementById('heroDelivery').textContent = `${t('delivery_prefix')}: ${fee} ${cur}`;
-  document.getElementById('heroHours').textContent = `⏰ ${state.settings.work_hours || '10:00 - 23:00'}`;
+  function showToast(msg, ms = 2400) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), ms);
+  }
 
-  renderCategories();
-  renderMenu();
-  renderCart();
-}
+  function safeLoadCart() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('skif_cart') || '{}');
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch { return {}; }
+  }
+  function saveCart() {
+    try { localStorage.setItem('skif_cart', JSON.stringify(state.cart)); } catch {}
+    updateFloatingCart();
+  }
 
-function switchTab(tabName) {
-  document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
-  document.getElementById(`tab-${tabName}`)?.classList.add('active');
-  document.querySelector(`.nav-btn[data-tab="${tabName}"]`)?.classList.add('active');
-  if (tabName === 'cart') renderCart();
-  if (tabName === 'orders') loadMyOrders();
-  if (tabName === 'profile') fillProfileForm();
-  if (tabName === 'admin' && state.isAdmin) loadAdminData();
-}
+  function resolveImg(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return 'images/default-dish.png';
+    if (/^javascript:/i.test(s)) return 'images/default-dish.png';
+    if (s.startsWith('/api/')) return `${API_BASE}${s}`;
+    return s;
+  }
 
-function renderCategories() {
-  const bar = document.getElementById('categoryBar');
-  const chips = [{ id: 'all', name: t('all_categories'), icon: '✨' }].concat(
-    state.categories.map((c) => ({
-      id: String(c.id),
-      name: state.lang === 'tm' ? c.name_tm : c.name_ru,
-      icon: c.icon || '🍽️',
-    }))
-  );
-  bar.innerHTML = chips.map((c) => `
-    <button type="button" class="cat-chip ${String(state.selectedCategory) === c.id ? 'active' : ''}" data-cat="${c.id}">
-      ${c.icon} ${c.name}
-    </button>
-  `).join('');
-  bar.querySelectorAll('.cat-chip').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.selectedCategory = btn.dataset.cat;
+  function pName(p) { return (state.lang === 'tm' ? (p.name_tm || p.name_ru) : p.name_ru) || ''; }
+  function pDesc(p) { return (state.lang === 'tm' ? (p.description_tm || p.description_ru) : p.description_ru) || ''; }
+  function pIng(p) { return (state.lang === 'tm' ? (p.ingredients_tm || p.ingredients_ru) : p.ingredients_ru) || ''; }
+  function cName(c) { return (state.lang === 'tm' ? (c.name_tm || c.name_ru) : c.name_ru) || ''; }
+  function payLabel(p) { return (state.lang === 'tm' ? (p.label_tm || p.label_ru) : p.label_ru) || ''; }
+  function payNote(p) { return (state.lang === 'tm' ? (p.note_tm || p.note_ru) : p.note_ru) || ''; }
+
+  async function api(path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (options.body && typeof options.body !== 'string') {
+      headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(options.body);
+    }
+    if (tg?.initData) headers['X-Telegram-Init-Data'] = tg.initData;
+    const url = `${API_BASE}${path}`;
+    const res = await fetch(url, { ...options, headers });
+    const data = await res.json().catch(() => ({ ok: false, error: 'BAD_JSON' }));
+    if (!res.ok || data.ok === false) {
+      throw Object.assign(new Error(data.message || data.error || `HTTP ${res.status}`), { code: data.error, status: res.status });
+    }
+    return data;
+  }
+
+  // =====================================================================
+  // Bootstrap & Language
+  // =====================================================================
+  async function bootstrap() {
+    applyI18n();
+    try {
+      const data = await api('/api/bootstrap');
+      state.settings = { ...state.settings, ...(data.settings || {}) };
+      state.categories = data.categories || [];
+      state.products = data.products || [];
+      state.payment_methods = data.payment_methods || [];
+      state.user = data.user || null;
+      state.tgAuthed = Boolean(data.telegram_authenticated);
+      state.isAdmin = Boolean(data.is_admin);
+      state.isOwner = Boolean(data.is_owner);
+      state.activeOrdersCount = Number(data.active_orders_count || 0);
+
+      if (state.user?.lang && !localStorage.getItem('skif_lang')) {
+        state.lang = state.user.lang === 'tm' ? 'tm' : 'ru';
+      }
+      if (!state.selectedPaymentId && state.payment_methods.length) {
+        state.selectedPaymentId = state.payment_methods[0].id;
+      }
+
+      document.getElementById('navAdminBtn').classList.toggle('hidden', !state.isAdmin);
+      document.getElementById('previewBanner').classList.toggle('hidden', state.tgAuthed);
+      updateNavBadge();
+      applyI18n();
       renderCategories();
-      renderMenu();
-    });
-  });
-}
+      renderDishes();
+      renderProfile();
+      updateFloatingCart();
 
-function getBadgeLabel(badge) {
-  if (badge === 'hit') return t('badge_hit');
-  if (badge === 'new') return t('badge_new');
-  if (badge === 'spicy') return t('badge_spicy');
-  return '';
-}
-
-function getCategoryEmoji(catId) {
-  const c = state.categories.find((x) => Number(x.id) === Number(catId));
-  return c?.icon || '🍽️';
-}
-
-function renderMenu() {
-  const grid = document.getElementById('menuGrid');
-  const q = state.searchQuery.trim().toLowerCase();
-  const cur = state.settings.currency || 'BYN';
-
-  const filtered = state.items.filter((it) => {
-    if (state.selectedCategory !== 'all' && String(it.category_id) !== String(state.selectedCategory)) return false;
-    if (q) {
-      const text = `${it.name_ru} ${it.name_tm} ${it.description_ru} ${it.description_tm}`.toLowerCase();
-      if (!text.includes(q)) return false;
+      // Mandatory First-Entry Registration inside Telegram WebApp!
+      if (state.tgAuthed && (!state.user || !state.user.is_onboarded)) {
+        openOnboarding(true);
+      }
+    } catch (err) {
+      document.getElementById('dishesGrid').innerHTML = '';
+      const empty = document.getElementById('menuEmptyState');
+      empty.classList.remove('hidden');
+      empty.innerHTML = `⚠️ ${escHtml(err.message)}<br><small style="opacity:.7">API: ${escHtml(API_BASE)}</small>`;
     }
-    return true;
-  });
-
-  if (!filtered.length) {
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🍽️</div><p>—</p></div>`;
-    return;
   }
 
-  grid.innerHTML = filtered.map((it) => {
-    const title = state.lang === 'tm' ? it.name_tm : it.name_ru;
-    const qty = state.cart[it.id] || 0;
-    const badgeHtml = it.badge ? `<span class="dish-badge ${it.badge}">${getBadgeLabel(it.badge)}</span>` : '';
-    const mediaHtml = it.image_url
-      ? `<img src="${it.image_url}" alt="${title}" loading="lazy" />`
-      : `<div class="dish-emoji">${getCategoryEmoji(it.category_id)}</div>`;
-    const oldHtml = it.old_price ? `<span class="price-old">${Number(it.old_price).toFixed(2)}</span>` : '';
-
-    return `
-      <article class="dish-card ${it.is_available ? '' : 'unavailable'}">
-        <div class="dish-media" data-open-dish="${it.id}">
-          ${mediaHtml}
-          ${badgeHtml}
-        </div>
-        <div class="dish-body">
-          <h3 class="dish-title" data-open-dish="${it.id}">${title}</h3>
-          <div class="dish-meta">${it.weight || ''} ${it.prep_time ? `• ${it.prep_time}` : ''}</div>
-          <div class="dish-foot">
-            <div class="price-box">
-              ${oldHtml}
-              <span class="price-now">${Number(it.price).toFixed(2)} ${cur}</span>
-            </div>
-            ${it.is_available ? (
-              qty > 0
-                ? `<div class="qty-mini">
-                     <button type="button" data-dec="${it.id}">−</button>
-                     <span>${qty}</span>
-                     <button type="button" data-inc="${it.id}">+</button>
-                   </div>`
-                : `<button type="button" class="add-btn" data-inc="${it.id}">+</button>`
-            ) : `<span style="font-size:11px;color:var(--danger);">—</span>`}
-          </div>
-        </div>
-      </article>
-    `;
-  }).join('');
-
-  grid.querySelectorAll('[data-inc]').forEach((b) => b.addEventListener('click', () => updateCart(Number(b.dataset.inc), 1)));
-  grid.querySelectorAll('[data-dec]').forEach((b) => b.addEventListener('click', () => updateCart(Number(b.dataset.dec), -1)));
-  grid.querySelectorAll('[data-open-dish]').forEach((el) => el.addEventListener('click', () => openDishModal(Number(el.dataset.openDish))));
-}
-
-function updateCart(itemId, delta) {
-  const next = (state.cart[itemId] || 0) + delta;
-  if (next <= 0) delete state.cart[itemId];
-  else state.cart[itemId] = Math.min(500, next);
-  saveCart();
-  renderMenu();
-  renderCart();
-}
-
-function setCartExact(itemId, qty) {
-  const n = Math.floor(Number(qty));
-  if (!n || n <= 0) delete state.cart[itemId];
-  else state.cart[itemId] = Math.min(500, n);
-  saveCart();
-  renderMenu();
-  renderCart();
-}
-
-function saveCart() {
-  localStorage.setItem('skif_cart', JSON.stringify(state.cart));
-  const totalCount = Object.values(state.cart).reduce((a, b) => a + b, 0);
-  const badge = document.getElementById('cartBadge');
-  badge.textContent = String(totalCount);
-  badge.classList.toggle('hidden', totalCount === 0);
-}
-
-function renderCart() {
-  const entries = Object.entries(state.cart).map(([id, qty]) => {
-    const item = state.items.find((x) => Number(x.id) === Number(id));
-    return item ? { item, qty } : null;
-  }).filter(Boolean);
-
-  const emptyEl = document.getElementById('cartEmpty');
-  const filledEl = document.getElementById('cartFilled');
-  if (!entries.length) {
-    emptyEl.classList.remove('hidden');
-    filledEl.classList.add('hidden');
-    return;
-  }
-  emptyEl.classList.add('hidden');
-  filledEl.classList.remove('hidden');
-
-  const cur = state.settings.currency || 'BYN';
-  let subtotal = 0;
-  const listEl = document.getElementById('cartItems');
-  listEl.innerHTML = entries.map(({ item, qty }) => {
-    const lineTotal = Number(item.price) * qty;
-    subtotal += lineTotal;
-    const title = state.lang === 'tm' ? item.name_tm : item.name_ru;
-    return `
-      <div class="cart-item">
-        <div class="cart-item-info">
-          <h4>${title}</h4>
-          <span>${lineTotal.toFixed(2)} ${cur} (${Number(item.price).toFixed(2)} × ${qty})</span>
-        </div>
-        <div class="qty-mini">
-          <button type="button" data-cdec="${item.id}">−</button>
-          <input type="number" min="1" max="500" class="cart-qty-input" data-cinput="${item.id}" value="${qty}" />
-          <button type="button" data-cinc="${item.id}">+</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  listEl.querySelectorAll('[data-cinc]').forEach((b) => b.addEventListener('click', () => updateCart(Number(b.dataset.cinc), 1)));
-  listEl.querySelectorAll('[data-cdec]').forEach((b) => b.addEventListener('click', () => updateCart(Number(b.dataset.cdec), -1)));
-  listEl.querySelectorAll('[data-cinput]').forEach((inp) => inp.addEventListener('change', () => setCartExact(Number(inp.dataset.cinput), inp.value)));
-
-  // Address summary
-  const addrBox = document.getElementById('checkoutAddressSummary');
-  if (state.customer) {
-    const c = state.customer;
-    const addrLine = c.address_type === 'dorm'
-      ? `🏢 ${t('dorm')}: ${c.dorm_address || c.address}, ${t('room')} ${c.dorm_room}`
-      : `📍 ${c.address}`;
-    addrBox.innerHTML = `<div><b>${c.first_name} ${c.last_name}</b> • ${c.phone}</div><div>${addrLine}</div>`;
-  } else {
-    addrBox.innerHTML = `<span style="color:var(--danger);">${t('fill_profile_first')}</span>`;
-  }
-
-  // Payment methods
-  const payBox = document.getElementById('paymentMethodsList');
-  if (!state.selectedPaymentId && state.paymentMethods.length) {
-    state.selectedPaymentId = state.paymentMethods[0].id;
-  }
-  payBox.innerHTML = state.paymentMethods.map((pm) => {
-    const title = state.lang === 'tm' ? pm.title_tm : pm.title_ru;
-    const selected = Number(state.selectedPaymentId) === Number(pm.id);
-    const accHtml = pm.account_number ? `<code>${pm.account_number} ${pm.holder_name ? '• ' + pm.holder_name : ''}</code>` : '';
-    return `
-      <div class="payment-option ${selected ? 'selected' : ''}" data-pay-id="${pm.id}">
-        <input type="radio" name="payment" ${selected ? 'checked' : ''} />
-        <div>
-          <strong>${title}</strong>
-          ${pm.bank_name ? `<div style="font-size:11px;color:var(--muted);">${pm.bank_name}</div>` : ''}
-          ${accHtml}
-        </div>
-      </div>
-    `;
-  }).join('');
-  payBox.querySelectorAll('.payment-option').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.selectedPaymentId = Number(el.dataset.payId);
-      renderCart();
+  function applyI18n() {
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.lang === state.lang);
     });
-  });
-
-  const fee = Number(state.settings.delivery_fee ?? 10);
-  document.getElementById('subtotalVal').textContent = `${subtotal.toFixed(2)} ${cur}`;
-  document.getElementById('deliveryFeeVal').textContent = `${fee.toFixed(2)} ${cur}`;
-  document.getElementById('grandTotalVal').textContent = `${(subtotal + fee).toFixed(2)} ${cur}`;
-}
-
-function openDishModal(id) {
-  const it = state.items.find((x) => Number(x.id) === id);
-  if (!it) return;
-  const cur = state.settings.currency || 'BYN';
-  const title = state.lang === 'tm' ? it.name_tm : it.name_ru;
-  const desc = state.lang === 'tm' ? it.description_tm : it.description_ru;
-  const ing = state.lang === 'tm' ? it.ingredients_tm : it.ingredients_ru;
-  const media = it.image_url
-    ? `<img src="${it.image_url}" alt="${title}" />`
-    : `<div style="font-size:74px;">${getCategoryEmoji(it.category_id)}</div>`;
-
-  document.getElementById('dishModalBody').innerHTML = `
-    <div class="dish-modal-img">${media}</div>
-    <h2 style="margin:0 0 6px;font-family:'Playfair Display',serif;">${title}</h2>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:10px;">
-      ${it.weight || ''} ${it.calories ? `• ${it.calories} ккал` : ''} ${it.prep_time ? `• ⏱ ${it.prep_time}` : ''}
-    </div>
-    ${desc ? `<p style="font-size:14px;line-height:1.5;margin:0 0 10px;">${desc}</p>` : ''}
-    ${ing ? `<div style="font-size:12px;color:var(--muted);margin-bottom:14px;"><b>${t('ingredients')}:</b> ${ing}</div>` : ''}
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-      <strong style="font-size:20px;color:var(--gold-light);">${Number(it.price).toFixed(2)} ${cur}</strong>
-      <button id="modalAddBtn" class="primary-btn" type="button" ${it.is_available ? '' : 'disabled'}>${t('add_to_cart')}</button>
-    </div>
-  `;
-  document.getElementById('dishModal').classList.remove('hidden');
-  document.getElementById('modalAddBtn')?.addEventListener('click', () => {
-    updateCart(it.id, 1);
-    document.getElementById('dishModal').classList.add('hidden');
-    toast(`+1 ${title}`);
-  });
-}
-
-function setupSegmented(groupId, homeId, dormId, onChange) {
-  const grp = document.getElementById(groupId);
-  const home = document.getElementById(homeId);
-  const dorm = document.getElementById(dormId);
-  grp.querySelectorAll('.seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      grp.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const type = btn.dataset.addrType;
-      home.classList.toggle('hidden', type !== 'home');
-      dorm.classList.toggle('hidden', type !== 'dorm');
-      onChange(type);
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.dataset.i18n;
+      const val = I18N[state.lang]?.[k];
+      if (typeof val === 'string') el.textContent = val;
     });
-  });
-}
+    const isOpen = state.settings.cafe_open === '1';
+    document.getElementById('headerCafeName').textContent = state.settings.cafe_name || 'Kafe Skif';
+    document.getElementById('headerHours').textContent = state.settings.work_hours || '10:00 – 23:00';
+    document.getElementById('cafeStatusDot').classList.toggle('closed', !isOpen);
+    document.getElementById('cafeStatusLabel').textContent = isOpen ? t('open') : t('closed');
+    document.getElementById('closedBanner').textContent = t('closed_msg');
+    document.getElementById('closedBanner').classList.toggle('hidden', isOpen);
+    document.getElementById('previewBanner').textContent = t('preview_msg');
+    document.getElementById('searchInput').placeholder = t('search_ph');
+    document.getElementById('menuSectionTitle').textContent = t('menu');
+    document.getElementById('deliveryChip').textContent = t('delivery_badge', state.settings.delivery_fee || '10');
+  }
 
-function fillProfileForm() {
-  if (!state.customer) return;
-  const c = state.customer;
-  document.getElementById('profFirstName').value = c.first_name || '';
-  document.getElementById('profLastName').value = c.last_name || '';
-  document.getElementById('profPhone').value = c.phone || '';
-  document.getElementById('profAddress').value = c.address || '';
-  document.getElementById('profDormAddress').value = c.dorm_address || '';
-  document.getElementById('profDormRoom').value = c.dorm_room || '';
-  state.profAddrType = c.address_type === 'dorm' ? 'dorm' : 'home';
-  document.querySelector(`#profAddrTypeGroup .seg-btn[data-addr-type="${state.profAddrType}"]`)?.click();
-}
-
-async function saveCustomerProfile(payload) {
-  localStorage.setItem('skif_customer', JSON.stringify({ ...payload, telegram_id: state.user.id }));
-  state.customer = { ...payload, telegram_id: state.user.id };
-  try {
-    const res = await apiFetch('/api/profile', {
-      method: 'POST',
-      body: JSON.stringify({ ...payload, telegram_id: state.user.id, language: state.lang }),
-    });
-    if (res.customer) {
-      state.customer = res.customer;
-      localStorage.setItem('skif_customer', JSON.stringify(res.customer));
+  async function switchLang(lang) {
+    if (lang !== 'ru' && lang !== 'tm') return;
+    state.lang = lang;
+    localStorage.setItem('skif_lang', lang);
+    haptic('light');
+    applyI18n();
+    renderCategories();
+    renderDishes();
+    renderProfile();
+    if (!document.getElementById('cartModal').classList.contains('hidden')) renderCartModal();
+    if (!document.getElementById('onboardingModal').classList.contains('hidden')) {
+      document.getElementById('obTitle').textContent = state.obMandatory ? t('ob_title') : t('ob_edit_title');
+      document.getElementById('obSub').textContent = state.obMandatory ? t('ob_sub') : t('ob_edit_sub');
+      document.getElementById('obSaveBtn').textContent = state.obMandatory ? t('save_continue') : t('save');
     }
-  } catch (e) {
-    console.warn('Profile sync warning:', e.message);
-  }
-}
-
-async function loadMyOrders() {
-  const box = document.getElementById('myOrdersList');
-  const cur = state.settings.currency || 'BYN';
-  try {
-    const res = await apiFetch(`/api/my-orders?customer_id=${state.user.id}`);
-    const orders = res.orders || [];
-    if (!orders.length) {
-      box.innerHTML = `<div class="empty-state"><div class="empty-icon">📦</div><p>${t('no_orders')}</p></div>`;
-      return;
+    if (state.tgAuthed) {
+      api('/api/lang', { method: 'POST', body: { lang } }).catch(() => {});
     }
-    box.innerHTML = orders.map((o) => `
-      <div class="order-card">
-        <div class="order-head">
-          <strong>#${o.order_code}</strong>
-          <span class="status-chip">${t('status')[o.status] || o.status}</span>
-        </div>
-        <div style="font-size:13px;color:var(--muted);margin-bottom:4px;">${o.delivery_address}${o.dorm_room ? `, ${t('room')} ${o.dorm_room}` : ''}</div>
-        <div style="font-size:14px;color:var(--gold-light);font-weight:700;">${Number(o.total).toFixed(2)} ${cur}</div>
-      </div>
-    `).join('');
-  } catch {
-    box.innerHTML = `<div class="empty-state"><p>${t('no_orders')}</p></div>`;
   }
-}
 
-// ---------------- ADMIN FUNCTIONS ----------------
-async function loadAdminData() {
-  try {
-    const [ordRes, payRes, admRes] = await Promise.all([
-      apiFetch('/api/admin/orders'),
-      apiFetch('/api/admin/payments'),
-      apiFetch('/api/admin/admins'),
-    ]);
-    renderAdminOrders(ordRes.orders || []);
-    renderAdminMenu();
-    renderAdminPayments(payRes.payment_methods || []);
-    renderAdminUsers(admRes.admins || []);
-    document.getElementById('setDeliveryFee').value = state.settings.delivery_fee || '10';
-    document.getElementById('setWorkHours').value = state.settings.work_hours || '10:00 - 23:00';
-    document.getElementById('setPhone').value = state.settings.cafe_phone || '';
-    document.getElementById('setIsOpen').value = String(state.settings.is_open ?? '1');
-  } catch (e) {
-    toast('Admin API: ' + e.message);
+  function updateNavBadge() {
+    const b = document.getElementById('navOrdersBadge');
+    b.textContent = String(state.activeOrdersCount);
+    b.classList.toggle('hidden', state.activeOrdersCount <= 0);
   }
-}
 
-function renderAdminOrders(orders) {
-  const box = document.getElementById('adminOrdersList');
-  const cur = state.settings.currency || 'BYN';
-  if (!orders.length) {
-    box.innerHTML = `<div class="empty-state"><p>Заказов пока нет</p></div>`;
-    return;
-  }
-  box.innerHTML = orders.map((o) => `
-    <div class="order-card">
-      <div class="order-head">
-        <strong>#${o.order_code} • ${o.customer_name}</strong>
-        <span class="status-chip">${I18N.ru.status[o.status] || o.status}</span>
-      </div>
-      <div style="font-size:12px;color:var(--muted);">📞 ${o.customer_phone} • 🆔 ${o.customer_id}</div>
-      <div style="font-size:12px;margin:4px 0;">📍 ${o.address_type === 'dorm' ? `Общ: ${o.dorm_address}, ком. ${o.dorm_room}` : o.delivery_address}</div>
-      <div style="font-size:12px;color:var(--gold-light);margin-bottom:6px;">
-        ${(o.items || []).map((it) => `${it.name_ru} ×${it.quantity}`).join(', ')} — <b>${Number(o.total).toFixed(2)} ${cur}</b>
-      </div>
-      <div class="row-actions">
-        <button class="ghost-btn" data-ord-st="${o.id}:confirmed">✅ Принять</button>
-        <button class="ghost-btn" data-ord-st="${o.id}:cooking">👨‍🍳 Готовится</button>
-        <button class="ghost-btn" data-ord-st="${o.id}:delivering">🛵 В пути</button>
-        <button class="ghost-btn" data-ord-st="${o.id}:completed">🎉 Готов</button>
-      </div>
-    </div>
-  `).join('');
-  box.querySelectorAll('[data-ord-st]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const [id, status] = btn.dataset.ordSt.split(':');
-      await apiFetch(`/api/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
-      toast('Статус обновлён');
-      loadAdminData();
-    });
-  });
-}
-
-function renderAdminMenu() {
-  const catSel = document.getElementById('admCategory');
-  catSel.innerHTML = state.categories.map((c) => `<option value="${c.id}">${c.icon} ${c.name_ru}</option>`).join('');
-  const box = document.getElementById('adminMenuList');
-  box.innerHTML = state.items.map((it) => `
-    <div class="admin-row-card">
-      <div class="order-head">
-        <strong>${it.name_ru}</strong>
-        <span style="color:var(--gold-light);font-weight:700;">${Number(it.price).toFixed(2)} BYN</span>
-      </div>
-      <div style="font-size:12px;color:var(--muted);">${it.name_tm} • ${it.is_available ? 'В наличии' : 'Скрыто'}</div>
-      <div class="row-actions">
-        <button class="ghost-btn" data-edit-item="${it.id}">✏️ Редактировать</button>
-        <button class="ghost-btn" data-toggle-item="${it.id}">${it.is_available ? '👁 Скрыть' : '👁 Показать'}</button>
-        <button class="ghost-btn danger" data-del-item="${it.id}">🗑 Удалить</button>
-      </div>
-    </div>
-  `).join('');
-
-  box.querySelectorAll('[data-edit-item]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const it = state.items.find((x) => Number(x.id) === Number(btn.dataset.editItem));
-      if (!it) return;
-      document.getElementById('admItemId').value = it.id;
-      document.getElementById('admNameRu').value = it.name_ru || '';
-      document.getElementById('admNameTm').value = it.name_tm || '';
-      document.getElementById('admPrice').value = it.price;
-      document.getElementById('admOldPrice').value = it.old_price || '';
-      document.getElementById('admCategory').value = it.category_id || 1;
-      document.getElementById('admBadge').value = it.badge || '';
-      document.getElementById('admWeight').value = it.weight || '';
-      document.getElementById('admCalories').value = it.calories || '';
-      document.getElementById('admPrepTime').value = it.prep_time || '';
-      document.getElementById('admDescRu').value = it.description_ru || '';
-      document.getElementById('admDescTm').value = it.description_tm || '';
-      document.getElementById('admIngRu').value = it.ingredients_ru || '';
-      document.getElementById('admIngTm').value = it.ingredients_tm || '';
-      document.getElementById('admImgUrl').value = it.image_url || '';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  });
-
-  box.querySelectorAll('[data-toggle-item]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const it = state.items.find((x) => Number(x.id) === Number(btn.dataset.toggleItem));
-      if (!it) return;
-      await apiFetch(`/api/admin/menu/${it.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ is_available: !it.is_available }),
+  // =====================================================================
+  // Categories & Menu Rendering
+  // =====================================================================
+  function renderCategories() {
+    const strip = document.getElementById('categoriesStrip');
+    const items = [{ id: 'all', label: t('all') }, ...state.categories.map(c => ({ id: String(c.id), label: cName(c) }))];
+    strip.innerHTML = items.map(it =>
+      `<button class="cat-pill ${String(state.activeCategory) === it.id ? 'active' : ''}" data-cat="${escHtml(it.id)}">${escHtml(it.label)}</button>`
+    ).join('');
+    strip.querySelectorAll('.cat-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeCategory = btn.dataset.cat;
+        haptic('light');
+        renderCategories();
+        renderDishes();
       });
-      await bootstrap();
-      renderAdminMenu();
     });
-  });
-
-  box.querySelectorAll('[data-del-item]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!confirm('Удалить это блюдо?')) return;
-      await apiFetch(`/api/admin/menu/${btn.dataset.delItem}`, { method: 'DELETE' });
-      await bootstrap();
-      renderAdminMenu();
-      toast('Блюдо удалено');
-    });
-  });
-}
-
-function renderAdminPayments(list) {
-  const box = document.getElementById('adminPayList');
-  box.innerHTML = list.map((pm) => `
-    <div class="admin-row-card">
-      <div class="order-head">
-        <strong>${pm.title_ru} (${pm.type.toUpperCase()})</strong>
-        <button class="ghost-btn danger" data-del-pay="${pm.id}">🗑</button>
-      </div>
-      <div style="font-size:12px;color:var(--gold-light);">${pm.account_number || '—'} ${pm.holder_name ? `• ${pm.holder_name}` : ''}</div>
-    </div>
-  `).join('');
-  box.querySelectorAll('[data-del-pay]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await apiFetch(`/api/admin/payments/${btn.dataset.delPay}`, { method: 'DELETE' });
-      await bootstrap();
-      loadAdminData();
-    });
-  });
-}
-
-function renderAdminUsers(admins) {
-  const box = document.getElementById('adminUsersList');
-  box.innerHTML = admins.map((a) => `
-    <div class="admin-row-card">
-      <div class="order-head">
-        <strong>${a.full_name || 'Admin'} (${a.role})</strong>
-        ${a.role !== 'owner' ? `<button class="ghost-btn danger" data-del-adm="${a.telegram_id}">🗑</button>` : ''}
-      </div>
-      <div style="font-size:12px;color:var(--muted);">Telegram ID: <code>${a.telegram_id}</code></div>
-    </div>
-  `).join('');
-  box.querySelectorAll('[data-del-adm]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await apiFetch(`/api/admin/admins/${btn.dataset.delAdm}`, { method: 'DELETE' });
-      loadAdminData();
-    });
-  });
-}
-
-async function bootstrap() {
-  try {
-    const res = await apiFetch(`/api/bootstrap?user_id=${state.user.id}`);
-    state.settings = res.settings || state.settings;
-    state.categories = res.categories || [];
-    state.items = res.items || [];
-    state.paymentMethods = res.payment_methods || [];
-    state.isAdmin = Boolean(res.is_admin);
-    if (res.customer) {
-      state.customer = res.customer;
-      localStorage.setItem('skif_customer', JSON.stringify(res.customer));
-    }
-    document.getElementById('adminNavBtn').classList.toggle('hidden', !state.isAdmin);
-  } catch (e) {
-    console.warn('Bootstrap error (check API_BASE_URL):', e.message);
   }
-  applyLanguage();
-  saveCart();
 
-  // Mandatory onboarding if profile not filled
-  if (!state.customer || !state.customer.first_name || !state.customer.phone) {
-    document.getElementById('onbFirstName').value = state.user.first_name || '';
-    document.getElementById('onbLastName').value = state.user.last_name || '';
-    document.getElementById('onboardingModal').classList.remove('hidden');
-  }
-}
+  function renderDishes() {
+    const grid = document.getElementById('dishesGrid');
+    const empty = document.getElementById('menuEmptyState');
+    const q = state.searchQuery.trim().toLowerCase();
 
-function initEvents() {
-  document.getElementById('langToggle').addEventListener('click', () => {
-    state.lang = state.lang === 'ru' ? 'tm' : 'ru';
-    localStorage.setItem('skif_lang', state.lang);
-    applyLanguage();
-  });
+    const filtered = state.products.filter(p => {
+      if (state.activeCategory !== 'all' && String(p.category_id) !== String(state.activeCategory)) return false;
+      if (q) {
+        const hay = `${p.name_ru} ${p.name_tm} ${p.description_ru} ${p.description_tm}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
-  document.querySelectorAll('.nav-btn').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-  document.querySelectorAll('[data-go-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.goTab));
-  });
-
-  document.getElementById('searchInput').addEventListener('input', (e) => {
-    state.searchQuery = e.target.value;
-    renderMenu();
-  });
-
-  document.getElementById('clearCartBtn').addEventListener('click', () => {
-    state.cart = {};
-    saveCart();
-    renderMenu();
-    renderCart();
-  });
-
-  document.getElementById('editAddressInCartBtn').addEventListener('click', () => switchTab('profile'));
-  document.getElementById('refreshOrdersBtn').addEventListener('click', loadMyOrders);
-
-  setupSegmented('profAddrTypeGroup', 'profHomeFields', 'profDormFields', (v) => state.profAddrType = v);
-  setupSegmented('onbAddrTypeGroup', 'onbHomeFields', 'onbDormFields', (v) => state.onbAddrType = v);
-
-  document.getElementById('onboardingForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      first_name: document.getElementById('onbFirstName').value.trim(),
-      last_name: document.getElementById('onbLastName').value.trim(),
-      phone: document.getElementById('onbPhone').value.trim(),
-      address_type: state.onbAddrType,
-      address: document.getElementById('onbAddress').value.trim(),
-      dorm_address: document.getElementById('onbDormAddress').value.trim(),
-      dorm_room: document.getElementById('onbDormRoom').value.trim(),
-    };
-    if (payload.address_type === 'dorm' && (!payload.dorm_address || !payload.dorm_room)) {
-      return toast(t('dorm_address'));
-    }
-    if (payload.address_type === 'home' && !payload.address) {
-      return toast(t('home_address'));
-    }
-    await saveCustomerProfile(payload);
-    document.getElementById('onboardingModal').classList.add('hidden');
-    toast(t('saved_ok'));
-    renderCart();
-  });
-
-  document.getElementById('profileForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      first_name: document.getElementById('profFirstName').value.trim(),
-      last_name: document.getElementById('profLastName').value.trim(),
-      phone: document.getElementById('profPhone').value.trim(),
-      address_type: state.profAddrType,
-      address: document.getElementById('profAddress').value.trim(),
-      dorm_address: document.getElementById('profDormAddress').value.trim(),
-      dorm_room: document.getElementById('profDormRoom').value.trim(),
-    };
-    await saveCustomerProfile(payload);
-    toast(t('saved_ok'));
-    renderCart();
-  });
-
-  document.getElementById('placeOrderBtn').addEventListener('click', async () => {
-    if (!state.customer) {
-      document.getElementById('onboardingModal').classList.remove('hidden');
+    if (!filtered.length) {
+      grid.innerHTML = '';
+      empty.textContent = t('no_dishes');
+      empty.classList.remove('hidden');
       return;
     }
-    const items = Object.entries(state.cart).map(([id, quantity]) => ({ id: Number(id), quantity }));
-    if (!items.length) return;
-    const btn = document.getElementById('placeOrderBtn');
+    empty.classList.add('hidden');
+
+    grid.innerHTML = filtered.map(p => {
+      const qty = Number(state.cart[p.id] || 0);
+      const badgeKey = String(p.badge || '').toLowerCase();
+      const badgeTxt = I18N[state.lang].badges[badgeKey];
+      const badgeHtml = badgeTxt ? `<span class="dish-badge badge-${escHtml(badgeKey)}">${escHtml(badgeTxt)}</span>` : '';
+      const weightHtml = p.weight ? `<span class="dish-weight-pill">${escHtml(p.weight)}</span>` : '';
+      const oldHtml = p.old_price && Number(p.old_price) > Number(p.price)
+        ? `<span class="price-old">${money(p.old_price)} BYN</span>` : '';
+
+      const actionHtml = qty > 0
+        ? `<div class="mini-stepper" data-pid="${p.id}">
+             <button class="ms-dec" data-pid="${p.id}">−</button>
+             <span>${qty}</span>
+             <button class="ms-inc" data-pid="${p.id}">+</button>
+           </div>`
+        : `<button class="add-btn" data-pid="${p.id}">${escHtml(t('add'))}</button>`;
+
+      return `
+        <article class="dish-card">
+          <div class="dish-img-wrap" data-open-dish="${p.id}">
+            <img src="${escHtml(resolveImg(p.image_url))}" alt="${escHtml(pName(p))}" loading="lazy" onerror="this.src='images/default-dish.png'" />
+            ${badgeHtml}
+            ${weightHtml}
+          </div>
+          <div class="dish-body">
+            <div class="dish-title" data-open-dish="${p.id}">${escHtml(pName(p))}</div>
+            <div class="dish-desc">${escHtml(pDesc(p))}</div>
+            <div class="dish-foot">
+              <div class="price-box">
+                <span class="price-now">${money(p.price)} BYN</span>
+                ${oldHtml}
+              </div>
+              ${actionHtml}
+            </div>
+          </div>
+        </article>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-open-dish]').forEach(el => {
+      el.addEventListener('click', () => openDishModal(Number(el.dataset.openDish)));
+    });
+    grid.querySelectorAll('.add-btn, .ms-inc').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        adjustCart(Number(btn.dataset.pid), 1);
+      });
+    });
+    grid.querySelectorAll('.ms-dec').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        adjustCart(Number(btn.dataset.pid), -1);
+      });
+    });
+  }
+
+  function adjustCart(pid, delta) {
+    const next = Math.max(0, Math.min(999, (Number(state.cart[pid]) || 0) + delta));
+    if (next === 0) delete state.cart[pid];
+    else state.cart[pid] = next;
+    haptic('light');
+    saveCart();
+    renderDishes();
+  }
+
+  function setCartQty(pid, qty) {
+    const clean = Math.max(0, Math.min(999, Math.floor(Number(qty) || 0)));
+    if (clean === 0) delete state.cart[pid];
+    else state.cart[pid] = clean;
+    saveCart();
+    renderDishes();
+  }
+
+  function getCartStats() {
+    let count = 0, subtotal = 0;
+    const rows = [];
+    for (const [idStr, rawQty] of Object.entries(state.cart)) {
+      const p = state.products.find(x => String(x.id) === String(idStr));
+      const qty = Number(rawQty);
+      if (!p || !qty) continue;
+      count += qty;
+      const line = Math.round(Number(p.price) * qty * 100) / 100;
+      subtotal += line;
+      rows.push({ p, qty, line });
+    }
+    subtotal = Math.round(subtotal * 100) / 100;
+    const delivery = rows.length ? Math.max(0, Number(state.settings.delivery_fee || 10)) : 0;
+    return { count, subtotal, delivery, total: Math.round((subtotal + delivery) * 100) / 100, rows };
+  }
+
+  function updateFloatingCart() {
+    const { count, subtotal } = getCartStats();
+    const btn = document.getElementById('floatingCartBtn');
+    const menuActive = document.getElementById('tab-menu').classList.contains('active');
+    btn.classList.toggle('hidden', count === 0 || !menuActive);
+    document.getElementById('fcCount').textContent = String(count);
+    document.getElementById('fcTotal').textContent = `${money(subtotal)} BYN`;
+  }
+
+  // =====================================================================
+  // Dish Detail Modal (Supports Bulk 50x Selection!)
+  // =====================================================================
+  function openDishModal(pid) {
+    const p = state.products.find(x => Number(x.id) === pid);
+    if (!p) return;
+    let qty = Math.max(1, Number(state.cart[pid] || 1));
+    const chips = [
+      p.weight ? `⚖️ ${p.weight}` : '',
+      p.calories ? `🔥 ${p.calories} ${t('calories')}` : '',
+      p.prep_time ? `⏱ ${p.prep_time}` : '',
+    ].filter(Boolean);
+
+    const body = document.getElementById('dishModalBody');
+    body.innerHTML = `
+      <img src="${escHtml(resolveImg(p.image_url))}" class="detail-img" alt="${escHtml(pName(p))}" onerror="this.src='images/default-dish.png'" />
+      <h3 class="modal-title">${escHtml(pName(p))}</h3>
+      <div style="font-size:20px;font-weight:800;color:var(--gold-bright)">${money(p.price)} BYN ${p.old_price ? `<span class="price-old" style="font-size:14px">${money(p.old_price)} BYN</span>` : ''}</div>
+      ${chips.length ? `<div class="meta-chips">${chips.map(c => `<span class="meta-chip">${escHtml(c)}</span>`).join('')}</div>` : ''}
+      ${pDesc(p) ? `<p class="modal-sub" style="margin-top:6px">${escHtml(pDesc(p))}</p>` : ''}
+      ${pIng(p) ? `<div class="ing-box"><b>${escHtml(t('ingredients'))}:</b> ${escHtml(pIng(p))}</div>` : ''}
+      <div class="bulk-row">
+        <div class="qty-input-wrap">
+          <button type="button" id="dmDec">−</button>
+          <input type="number" id="dmQty" min="1" max="999" value="${qty}" />
+          <button type="button" id="dmInc">+</button>
+        </div>
+        <button type="button" class="quick-qty-chip" data-qadd="5">+5</button>
+        <button type="button" class="quick-qty-chip" data-qadd="10">+10</button>
+        <button type="button" class="quick-qty-chip" data-qset="50">50×</button>
+      </div>
+      <button type="button" class="gold-btn full-btn" id="dmAddBtn"></button>
+    `;
+
+    const qtyInp = body.querySelector('#dmQty');
+    const addBtn = body.querySelector('#dmAddBtn');
+    const sync = () => {
+      qty = Math.max(1, Math.min(999, Math.floor(Number(qtyInp.value) || 1)));
+      qtyInp.value = qty;
+      addBtn.textContent = t('add_to_cart', qty, money(qty * Number(p.price)));
+    };
+    body.querySelector('#dmDec').onclick = () => { qtyInp.value = Math.max(1, qty - 1); sync(); };
+    body.querySelector('#dmInc').onclick = () => { qtyInp.value = Math.min(999, qty + 1); sync(); };
+    qtyInp.oninput = sync;
+    body.querySelectorAll('[data-qadd]').forEach(b => b.onclick = () => { qtyInp.value = Math.min(999, qty + Number(b.dataset.qadd)); sync(); });
+    body.querySelectorAll('[data-qset]').forEach(b => b.onclick = () => { qtyInp.value = Number(b.dataset.qset); sync(); });
+    addBtn.onclick = () => {
+      setCartQty(pid, qty);
+      haptic('medium');
+      closeModal('dishModal');
+      showToast(`${pName(p)} × ${qty}`);
+    };
+    sync();
+    openModal('dishModal');
+  }
+
+  // =====================================================================
+  // Onboarding / Profile Modal
+  // =====================================================================
+  function setSegAddrType(groupId, homeId, dormId, type) {
+    document.querySelectorAll(`#${groupId} .seg-btn`).forEach(b => b.classList.toggle('active', b.dataset.type === type));
+    document.getElementById(homeId).classList.toggle('hidden', type !== 'home');
+    document.getElementById(dormId).classList.toggle('hidden', type !== 'dorm');
+  }
+
+  function openOnboarding(mandatory = false) {
+    state.obMandatory = mandatory;
+    const u = state.user || {};
+    document.getElementById('obTitle').textContent = mandatory ? t('ob_title') : t('ob_edit_title');
+    document.getElementById('obSub').textContent = mandatory ? t('ob_sub') : t('ob_edit_sub');
+    document.getElementById('obSaveBtn').textContent = mandatory ? t('save_continue') : t('save');
+    document.getElementById('obCancelBtn').classList.toggle('hidden', mandatory);
+
+    document.getElementById('obFirstName').value = u.first_name || tg?.initDataUnsafe?.user?.first_name || '';
+    document.getElementById('obLastName').value = u.last_name || tg?.initDataUnsafe?.user?.last_name || '';
+    document.getElementById('obPhone').value = u.phone || '';
+    state.obAddressType = u.address_type === 'dorm' ? 'dorm' : 'home';
+    document.getElementById('obAddressText').value = u.address_text || '';
+    document.getElementById('obDormName').value = u.dorm_name || '';
+    document.getElementById('obRoomNumber').value = u.room_number || '';
+    setSegAddrType('obAddrTypeGroup', 'obHomeFields', 'obDormFields', state.obAddressType);
+    openModal('onboardingModal');
+  }
+
+  async function saveOnboarding(e) {
+    e.preventDefault();
+    if (!state.tgAuthed) {
+      showToast(t('preview_msg'));
+      return;
+    }
+    const payload = {
+      first_name: document.getElementById('obFirstName').value.trim(),
+      last_name: document.getElementById('obLastName').value.trim(),
+      phone: document.getElementById('obPhone').value.trim(),
+      address_type: state.obAddressType,
+      address_text: document.getElementById('obAddressText').value.trim(),
+      dorm_name: document.getElementById('obDormName').value.trim(),
+      room_number: document.getElementById('obRoomNumber').value.trim(),
+      lang: state.lang,
+    };
+    const btn = document.getElementById('obSaveBtn');
     btn.disabled = true;
     try {
-      await apiFetch('/api/orders', {
-        method: 'POST',
-        body: JSON.stringify({
-          customer_id: state.user.id,
-          customer_name: `${state.customer.first_name} ${state.customer.last_name}`.trim(),
-          customer_phone: state.customer.phone,
-          address_type: state.customer.address_type,
-          delivery_address: state.customer.address,
-          dorm_address: state.customer.dorm_address,
-          dorm_room: state.customer.dorm_room,
-          payment_method_id: state.selectedPaymentId,
-          comment: document.getElementById('orderComment').value.trim(),
-          language: state.lang,
-          items,
-        }),
-      });
-      state.cart = {};
-      saveCart();
-      document.getElementById('orderComment').value = '';
-      toast(t('order_sent'));
-      switchTab('orders');
-    } catch (e) {
-      toast('Ошибка: ' + e.message);
+      const res = await api('/api/profile', { method: 'POST', body: payload });
+      state.user = res.user;
+      closeModal('onboardingModal');
+      renderProfile();
+      showToast('✅ ' + t('save'));
+    } catch (err) {
+      showToast('⚠️ ' + err.message, 3200);
     } finally {
       btn.disabled = false;
     }
-  });
+  }
 
-  // Modal closes
-  document.querySelectorAll('[data-close-modal]').forEach((el) => {
-    el.addEventListener('click', () => document.getElementById(el.dataset.closeModal).classList.add('hidden'));
-  });
-
-  // Admin subtabs
-  document.querySelectorAll('.subtab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.subtab').forEach((b) => b.classList.remove('active'));
-      document.querySelectorAll('.admin-pane').forEach((p) => p.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(`admin-pane-${btn.dataset.adminPane}`).classList.add('active');
-    });
-  });
-
-  document.getElementById('admMenuResetBtn').addEventListener('click', () => {
-    document.getElementById('adminMenuForm').reset();
-    document.getElementById('admItemId').value = '';
-  });
-
-  document.getElementById('adminMenuForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const id = document.getElementById('admItemId').value;
-    const body = {
-      name_ru: document.getElementById('admNameRu').value.trim(),
-      name_tm: document.getElementById('admNameTm').value.trim(),
-      price: Number(document.getElementById('admPrice').value),
-      old_price: document.getElementById('admOldPrice').value ? Number(document.getElementById('admOldPrice').value) : null,
-      category_id: Number(document.getElementById('admCategory').value),
-      badge: document.getElementById('admBadge').value,
-      weight: document.getElementById('admWeight').value.trim(),
-      calories: Number(document.getElementById('admCalories').value || 0),
-      prep_time: document.getElementById('admPrepTime').value.trim(),
-      description_ru: document.getElementById('admDescRu').value.trim(),
-      description_tm: document.getElementById('admDescTm').value.trim(),
-      ingredients_ru: document.getElementById('admIngRu').value.trim(),
-      ingredients_tm: document.getElementById('admIngTm').value.trim(),
-      image_url: document.getElementById('admImgUrl').value.trim(),
-    };
-    if (id) {
-      await apiFetch(`/api/admin/menu/${id}`, { method: 'PUT', body: JSON.stringify(body) });
-    } else {
-      await apiFetch('/api/admin/menu', { method: 'POST', body: JSON.stringify(body) });
+  function renderProfile() {
+    const card = document.getElementById('profileCard');
+    const u = state.user;
+    if (!u) {
+      card.innerHTML = `<div class="empty-state">${escHtml(t('preview_msg'))}</div>`;
+      return;
     }
-    document.getElementById('adminMenuForm').reset();
-    document.getElementById('admItemId').value = '';
-    await bootstrap();
-    renderAdminMenu();
-    toast('Блюдо сохранено ✅');
-  });
+    const addrLine = u.address_type === 'dorm'
+      ? `🏢 ${u.dorm_name || '—'}, ${u.room_number || '—'}`
+      : `🏠 ${u.address_text || '—'}`;
+    card.innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+        <img src="assets/logo.png" alt="Skif" style="width:52px;height:52px;border-radius:50%" />
+        <div>
+          <div style="font-size:17px;font-weight:800;color:var(--gold-bright)">${escHtml(`${u.first_name || ''} ${u.last_name || ''}`.trim() || 'Guest')}</div>
+          <div style="font-size:12px;color:var(--text-dim)">${escHtml(t('tg_id'))}: <code>${escHtml(u.telegram_id)}</code></div>
+        </div>
+      </div>
+      <div class="checkout-block" style="margin-bottom:12px">
+        <div class="cb-preview">📞 ${escHtml(u.phone || '—')}</div>
+        <div class="cb-preview" style="margin-top:6px">${escHtml(addrLine)}</div>
+      </div>
+      <button class="gold-btn full-btn" id="editProfileOpenBtn">${escHtml(t('edit_profile'))}</button>
+    `;
+    document.getElementById('editProfileOpenBtn').onclick = () => openOnboarding(false);
+  }
 
-  document.getElementById('adminPayForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    await apiFetch('/api/admin/payments', {
-      method: 'POST',
-      body: JSON.stringify({
-        type: document.getElementById('payType').value,
-        bank_name: document.getElementById('payBank').value.trim(),
-        title_ru: document.getElementById('payTitleRu').value.trim(),
-        title_tm: document.getElementById('payTitleTm').value.trim(),
-        account_number: document.getElementById('payAccount').value.trim(),
-        holder_name: document.getElementById('payHolder').value.trim(),
-      }),
+  // =====================================================================
+  // Cart & Checkout Modal
+  // =====================================================================
+  function renderCartModal() {
+    const { rows, subtotal, delivery, total } = getCartStats();
+    const list = document.getElementById('cartItemsList');
+    if (!rows.length) {
+      list.innerHTML = `<div class="empty-state">${escHtml(t('cart_empty'))}</div>`;
+      document.getElementById('submitOrderBtn').disabled = true;
+    } else {
+      document.getElementById('submitOrderBtn').disabled = false;
+      list.innerHTML = rows.map(({ p, qty, line }) => `
+        <div class="cart-row">
+          <img src="${escHtml(resolveImg(p.image_url))}" class="cart-thumb" onerror="this.src='images/default-dish.png'" />
+          <div class="cart-info">
+            <div class="cart-name">${escHtml(pName(p))}</div>
+            <div class="cart-unit">${money(p.price)} × ${qty} = <b>${money(line)} BYN</b></div>
+          </div>
+          <div class="cart-qty-ctrl">
+            <button type="button" data-cdec="${p.id}">−</button>
+            <input type="number" min="0" max="999" value="${qty}" data-cinp="${p.id}" />
+            <button type="button" data-cinc="${p.id}">+</button>
+          </div>
+        </div>
+      `).join('');
+      list.querySelectorAll('[data-cdec]').forEach(b => b.onclick = () => { adjustCart(Number(b.dataset.cdec), -1); renderCartModal(); });
+      list.querySelectorAll('[data-cinc]').forEach(b => b.onclick = () => { adjustCart(Number(b.dataset.cinc), 1); renderCartModal(); });
+      list.querySelectorAll('[data-cinp]').forEach(inp => {
+        inp.onchange = () => { setCartQty(Number(inp.dataset.cinp), inp.value); renderCartModal(); };
+      });
+    }
+
+    // Checkout Address preview + prefill editor
+    const u = state.user || {};
+    state.coAddressType = u.address_type === 'dorm' ? 'dorm' : 'home';
+    document.getElementById('coAddressText').value = u.address_text || '';
+    document.getElementById('coDormName').value = u.dorm_name || '';
+    document.getElementById('coRoomNumber').value = u.room_number || '';
+    document.getElementById('coPhone').value = u.phone || '';
+    setSegAddrType('coAddrTypeGroup', 'coHomeFields', 'coDormFields', state.coAddressType);
+    const addrText = u.address_type === 'dorm'
+      ? `🏢 ${u.dorm_name || '—'}, ${u.room_number || '—'}`
+      : `🏠 ${u.address_text || '—'}`;
+    document.getElementById('checkoutAddrPreview').textContent = u.phone ? `${addrText} • ${u.phone}` : '—';
+
+    // Payment methods with Copy IBAN/Card button
+    const payList = document.getElementById('paymentMethodsList');
+    if (!state.selectedPaymentId && state.payment_methods.length) state.selectedPaymentId = state.payment_methods[0].id;
+    payList.innerHTML = state.payment_methods.map(pm => {
+      const sel = Number(state.selectedPaymentId) === Number(pm.id);
+      const accHtml = pm.account_number
+        ? `<div class="pay-acc-row">
+             <code>${escHtml(pm.account_number)}</code>
+             <button type="button" class="ghost-btn-sm" data-copy="${escHtml(pm.account_number)}">${escHtml(t('copy'))}</button>
+           </div>` : '';
+      return `
+        <div class="pay-card ${sel ? 'selected' : ''}" data-pay="${pm.id}">
+          <div class="pay-top">
+            <span>${escHtml(payLabel(pm))}</span>
+            <span>${sel ? '●' : '○'}</span>
+          </div>
+          ${payNote(pm) ? `<div class="pay-note">${escHtml(payNote(pm))}</div>` : ''}
+          ${accHtml}
+        </div>`;
+    }).join('');
+    payList.querySelectorAll('[data-pay]').forEach(el => {
+      el.onclick = e => {
+        if (e.target.closest('[data-copy]')) return;
+        state.selectedPaymentId = Number(el.dataset.pay);
+        renderCartModal();
+      };
     });
-    document.getElementById('adminPayForm').reset();
-    await bootstrap();
-    loadAdminData();
-    toast('Оплата добавлена ✅');
-  });
-
-  document.getElementById('adminAddForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    await apiFetch('/api/admin/admins', {
-      method: 'POST',
-      body: JSON.stringify({
-        telegram_id: Number(document.getElementById('newAdminId').value),
-        full_name: document.getElementById('newAdminName').value.trim(),
-      }),
+    payList.querySelectorAll('[data-copy]').forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        navigator.clipboard?.writeText(btn.dataset.copy).then(() => showToast(t('copied'))).catch(() => showToast(btn.dataset.copy));
+      };
     });
-    document.getElementById('adminAddForm').reset();
-    loadAdminData();
-    toast('Администратор добавлен ✅');
-  });
 
-  document.getElementById('adminSettingsForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    await apiFetch('/api/admin/settings', {
-      method: 'PUT',
-      body: JSON.stringify({
-        delivery_fee: document.getElementById('setDeliveryFee').value,
-        work_hours: document.getElementById('setWorkHours').value,
-        cafe_phone: document.getElementById('setPhone').value,
-        is_open: document.getElementById('setIsOpen').value,
-      }),
+    document.getElementById('coSubtotal').textContent = `${money(subtotal)} BYN`;
+    document.getElementById('coDelivery').textContent = `${money(delivery)} BYN`;
+    document.getElementById('coTotal').textContent = `${money(total)} BYN`;
+  }
+
+  async function submitOrder() {
+    if (!state.tgAuthed) { showToast(t('preview_msg')); return; }
+    if (state.user && !state.user.is_onboarded) {
+      closeModal('cartModal'); openOnboarding(true); return;
+    }
+    const { rows } = getCartStats();
+    if (!rows.length) return;
+
+    const btn = document.getElementById('submitOrderBtn');
+    const editing = !document.getElementById('checkoutAddrEditor').classList.contains('hidden');
+    const payload = {
+      items: rows.map(r => ({ product_id: r.p.id, qty: r.qty })),
+      payment_method_id: state.selectedPaymentId,
+      comment: document.getElementById('orderComment').value.trim(),
+      lang: state.lang,
+    };
+    if (editing) {
+      payload.address_type = state.coAddressType;
+      payload.address_text = document.getElementById('coAddressText').value.trim();
+      payload.dorm_name = document.getElementById('coDormName').value.trim();
+      payload.room_number = document.getElementById('coRoomNumber').value.trim();
+      payload.phone = document.getElementById('coPhone').value.trim();
+      payload.save_address = document.getElementById('coSaveAddrCheck').checked;
+    }
+
+    btn.disabled = true;
+    btn.textContent = t('submitting');
+    try {
+      const res = await api('/api/orders', { method: 'POST', body: payload });
+      state.cart = {};
+      saveCart();
+      renderDishes();
+      document.getElementById('orderComment').value = '';
+      document.getElementById('checkoutAddrEditor').classList.add('hidden');
+      closeModal('cartModal');
+      document.getElementById('successOrderCode').textContent = `#${res.order.order_code}`;
+      document.getElementById('successOrderMsg').textContent = t('order_success_msg');
+      state.activeOrdersCount += 1;
+      updateNavBadge();
+      if (editing && payload.save_address) {
+        const b = await api('/api/bootstrap');
+        state.user = b.user;
+        renderProfile();
+      }
+      openModal('successModal');
+    } catch (err) {
+      showToast('⚠️ ' + err.message, 3400);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = t('confirm_order');
+    }
+  }
+
+  // =====================================================================
+  // My Orders History + Status Timeline
+  // =====================================================================
+  async function loadMyOrders() {
+    const list = document.getElementById('ordersList');
+    if (!state.tgAuthed) {
+      list.innerHTML = `<div class="empty-state">${escHtml(t('preview_msg'))}</div>`;
+      return;
+    }
+    list.innerHTML = `<div class="skeleton-card" style="height:120px"></div>`;
+    try {
+      const res = await api('/api/my-orders');
+      const orders = res.orders || [];
+      state.activeOrdersCount = orders.filter(o => ['new','accepted','cooking','delivering'].includes(o.status)).length;
+      updateNavBadge();
+      if (!orders.length) {
+        list.innerHTML = `<div class="empty-state">${escHtml(t('no_orders'))}</div>`;
+        return;
+      }
+      const orderSteps = ['new','accepted','cooking','delivering','delivered'];
+      list.innerHTML = orders.map(o => {
+        const stepIdx = orderSteps.indexOf(o.status);
+        const tl = o.status === 'cancelled' ? '' : `<div class="ord-timeline">${orderSteps.map((_, i) => `<div class="tl-step ${i <= stepIdx ? 'done' : ''}"></div>`).join('')}</div>`;
+        const itemsTxt = (o.items || []).map(it =>
+          `• ${escHtml(state.lang === 'tm' ? (it.name_tm || it.name_ru) : it.name_ru)} × ${it.qty} (${money(it.line_total)} BYN)`
+        ).join('<br>');
+        const stLabel = I18N[state.lang].status[o.status] || o.status;
+        return `
+          <div class="order-card">
+            <div class="ord-head">
+              <span class="ord-code">#${escHtml(o.order_code)}</span>
+              <span class="status-pill status-${escHtml(o.status)}">${escHtml(stLabel)}</span>
+            </div>
+            ${tl}
+            <div class="ord-items">${itemsTxt}</div>
+            <div style="font-size:12px;color:var(--text-muted)">📍 ${escHtml(o.address_summary)} • 💳 ${escHtml(o.payment_label)}</div>
+            <div class="ord-foot">
+              <span style="color:var(--text-dim)">${escHtml(o.created_at)}</span>
+              <strong style="color:var(--gold-bright)">${money(o.total)} BYN</strong>
+            </div>
+          </div>`;
+      }).join('');
+    } catch (err) {
+      list.innerHTML = `<div class="empty-state">⚠️ ${escHtml(err.message)}</div>`;
+    }
+  }
+
+  // =====================================================================
+  // Admin Dashboard (Full CRUD + Analytics + Clear Samples + RBAC)
+  // =====================================================================
+  async function loadAdminDashboard() {
+    if (!state.isAdmin) return;
+    const content = document.getElementById('adminSubContent');
+    content.innerHTML = `<div class="skeleton-card" style="height:120px"></div>`;
+    try {
+      state.adminData = await api('/api/admin/dashboard');
+      const s = state.adminData.stats;
+      document.getElementById('adminKpiGrid').innerHTML = `
+        <div class="kpi-card"><div class="kpi-val">${s.active_orders}</div><div class="kpi-lbl">Активных</div></div>
+        <div class="kpi-card"><div class="kpi-val">${money(s.today_revenue)}</div><div class="kpi-lbl">Сегодня BYN</div></div>
+        <div class="kpi-card"><div class="kpi-val">${money(s.total_revenue)}</div><div class="kpi-lbl">Всего BYN</div></div>
+        <div class="kpi-card"><div class="kpi-val">${s.customers}</div><div class="kpi-lbl">Клиентов</div></div>
+      `;
+      renderAdminSubTab();
+    } catch (err) {
+      content.innerHTML = `<div class="empty-state">⚠️ ${escHtml(err.message)}</div>`;
+    }
+  }
+
+  function renderAdminSubTab() {
+    document.querySelectorAll('#adminSubTabs .subtab-btn').forEach(b => b.classList.toggle('active', b.dataset.sub === state.adminSubTab));
+    const el = document.getElementById('adminSubContent');
+    const d = state.adminData;
+    if (!d) return;
+
+    if (state.adminSubTab === 'orders') {
+      if (!d.orders.length) { el.innerHTML = `<div class="empty-state">Заказов пока нет.</div>`; return; }
+      el.innerHTML = `<div class="admin-list">${d.orders.map(o => `
+        <div class="order-card">
+          <div class="ord-head">
+            <span class="ord-code">#${escHtml(o.order_code)} — ${money(o.total)} BYN</span>
+            <select class="status-select" data-ord-status="${o.id}">
+              ${['new','accepted','cooking','delivering','delivered','cancelled'].map(st =>
+                `<option value="${st}" ${o.status === st ? 'selected' : ''}>${I18N.ru.status[st]}</option>`
+              ).join('')}
+            </select>
+          </div>
+          <div style="font-size:12.5px;margin-bottom:6px">👤 <b>${escHtml(o.customer_name)}</b> • 📞 ${escHtml(o.customer_phone)}<br>📍 ${escHtml(o.address_summary)} • 💳 ${escHtml(o.payment_label)}</div>
+          <div class="ord-items">${(o.items || []).map(it => `• ${escHtml(it.name_ru)} × ${it.qty} = ${money(it.line_total)}`).join('<br>')}</div>
+          ${o.comment ? `<div style="font-size:12px;color:#fcd34d">💬 ${escHtml(o.comment)}</div>` : ''}
+        </div>
+      `).join('')}</div>`;
+      el.querySelectorAll('[data-ord-status]').forEach(sel => {
+        sel.onchange = async () => {
+          try {
+            await api(`/api/admin/orders/${sel.dataset.ordStatus}/status`, { method: 'POST', body: { status: sel.value } });
+            showToast('✅ Статус обновлён + клиент уведомлён');
+            loadAdminDashboard();
+          } catch (err) { showToast('⚠️ ' + err.message); }
+        };
+      });
+    }
+
+    else if (state.adminSubTab === 'menu') {
+      const sampCnt = d.stats.sample_products || 0;
+      el.innerHTML = `
+        <div class="admin-toolbar">
+          <button class="gold-btn" id="admNewDishBtn" style="padding:9px 14px;font-size:13px">➕ Добавить блюдо</button>
+          <button class="ghost-btn-sm" id="admAddCatBtn">📁 + Категория</button>
+          ${sampCnt > 0 ? `<button class="danger-btn-sm" id="admClearSamplesBtn">🧹 Удалить примеры (${sampCnt})</button>` : ''}
+        </div>
+        <div class="admin-list">
+          ${d.products.map(p => `
+            <div class="admin-item-card">
+              <img src="${escHtml(resolveImg(p.image_url))}" class="admin-thumb" onerror="this.src='images/default-dish.png'" />
+              <div class="admin-item-meta">
+                <div class="admin-item-title">${escHtml(p.name_ru)} ${p.is_sample ? '<span class="sample-tag">пример</span>' : ''}</div>
+                <div class="admin-item-sub">${money(p.price)} BYN • ${p.is_available ? '🟢 В наличии' : '🔴 Скрыто'}</div>
+              </div>
+              <div class="admin-actions-col">
+                <button class="ghost-btn-sm" data-ptog="${p.id}">${p.is_available ? 'Скрыть' : 'Показать'}</button>
+                <button class="ghost-btn-sm" data-pedit="${p.id}">✏️</button>
+                <button class="danger-btn-sm" data-pdel="${p.id}">🗑</button>
+              </div>
+            </div>
+          `).join('') || '<div class="empty-state">Меню пустое.</div>'}
+        </div>
+      `;
+      document.getElementById('admNewDishBtn').onclick = () => openAdminDishModal(null);
+      document.getElementById('admAddCatBtn').onclick = async () => {
+        const ru = prompt('Название категории (RU):');
+        if (!ru) return;
+        const tm = prompt('Ady (TM) — оставьте пустым, чтобы скопировать RU:') || ru;
+        try {
+          await api('/api/admin/categories', { method: 'POST', body: { name_ru: ru, name_tm: tm } });
+          showToast('✅ Категория создана');
+          await refreshCatalogAndAdmin();
+        } catch (err) { showToast('⚠️ ' + err.message); }
+      };
+      const clr = document.getElementById('admClearSamplesBtn');
+      if (clr) clr.onclick = async () => {
+        if (!confirm(`Удалить все ${sampCnt} тестовых блюд? Ваши добавленные блюда останутся.`)) return;
+        try {
+          await api('/api/admin/products/clear-samples', { method: 'POST' });
+          showToast('🧹 Примеры удалены');
+          await refreshCatalogAndAdmin();
+        } catch (err) { showToast('⚠️ ' + err.message); }
+      };
+      el.querySelectorAll('[data-ptog]').forEach(b => b.onclick = async () => {
+        await api(`/api/admin/products/${b.dataset.ptog}/toggle`, { method: 'POST' });
+        await refreshCatalogAndAdmin();
+      });
+      el.querySelectorAll('[data-pedit]').forEach(b => b.onclick = () => {
+        const p = d.products.find(x => String(x.id) === b.dataset.pedit);
+        if (p) openAdminDishModal(p);
+      });
+      el.querySelectorAll('[data-pdel]').forEach(b => b.onclick = async () => {
+        if (!confirm('Удалить это блюдо?')) return;
+        await api(`/api/admin/products/${b.dataset.pdel}`, { method: 'DELETE' });
+        showToast('🗑 Удалено');
+        await refreshCatalogAndAdmin();
+      });
+    }
+
+    else if (state.adminSubTab === 'payments') {
+      el.innerHTML = `
+        <div class="glass-card" style="margin-bottom:12px">
+          <form id="admPayForm" class="form-stack">
+            <div style="font-weight:800;color:var(--gold-bright)">➕ Добавить карту / IBAN / счёт</div>
+            <div class="form-row-2">
+              <input class="input-dark" id="apLabelRu" required placeholder="Название (RU)" />
+              <input class="input-dark" id="apLabelTm" placeholder="Ady (TM)" />
+            </div>
+            <input class="input-dark" id="apAccount" placeholder="BY00 XXXX ... или номер карты" />
+            <input class="input-dark" id="apNote" placeholder="Комментарий клиенту" />
+            <button type="submit" class="gold-btn">Добавить способ оплаты</button>
+          </form>
+        </div>
+        <div class="admin-list">
+          ${d.payment_methods.map(pm => `
+            <div class="admin-item-card">
+              <div class="admin-item-meta">
+                <div class="admin-item-title">${escHtml(pm.label_ru)}</div>
+                <div class="admin-item-sub">${pm.account_number ? `<code>${escHtml(pm.account_number)}</code>` : escHtml(pm.type)}</div>
+              </div>
+              <button class="danger-btn-sm" data-paydel="${pm.id}">🗑</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      document.getElementById('admPayForm').onsubmit = async e => {
+        e.preventDefault();
+        try {
+          await api('/api/admin/payments', { method: 'POST', body: {
+            type: 'iban',
+            label_ru: document.getElementById('apLabelRu').value.trim(),
+            label_tm: document.getElementById('apLabelTm').value.trim(),
+            account_number: document.getElementById('apAccount').value.trim(),
+            note_ru: document.getElementById('apNote').value.trim(),
+          }});
+          showToast('✅ Способ оплаты добавлен');
+          await refreshCatalogAndAdmin();
+        } catch (err) { showToast('⚠️ ' + err.message); }
+      };
+      el.querySelectorAll('[data-paydel]').forEach(b => b.onclick = async () => {
+        if (!confirm('Удалить способ оплаты?')) return;
+        await api(`/api/admin/payments/${b.dataset.paydel}`, { method: 'DELETE' });
+        await refreshCatalogAndAdmin();
+      });
+    }
+
+    else if (state.adminSubTab === 'admins') {
+      el.innerHTML = `
+        <div class="glass-card" style="margin-bottom:12px">
+          <form id="admAddAdminForm" class="form-stack">
+            <div style="font-weight:800;color:var(--gold-bright)">➕ Добавить админа по Telegram ID</div>
+            <div class="form-row-2">
+              <input class="input-dark" id="aaTid" required placeholder="123456789" inputmode="numeric" />
+              <input class="input-dark" id="aaName" placeholder="Имя" />
+            </div>
+            <button type="submit" class="gold-btn">Назначить админом</button>
+          </form>
+        </div>
+        <div class="admin-list">
+          ${d.admins.map(a => `
+            <div class="admin-item-card">
+              <div class="admin-item-meta">
+                <div class="admin-item-title">${a.role === 'owner' ? '👑' : '🛡'} ${escHtml(a.name || 'Admin')}</div>
+                <div class="admin-item-sub">ID: <code>${escHtml(a.telegram_id)}</code> • ${escHtml(a.role)}</div>
+              </div>
+              ${a.role !== 'owner' ? `<button class="danger-btn-sm" data-admdel="${escHtml(a.telegram_id)}">Удалить</button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+      document.getElementById('admAddAdminForm').onsubmit = async e => {
+        e.preventDefault();
+        try {
+          await api('/api/admin/admins', { method: 'POST', body: {
+            telegram_id: document.getElementById('aaTid').value.trim(),
+            name: document.getElementById('aaName').value.trim() || 'Admin',
+          }});
+          showToast('✅ Админ добавлен');
+          loadAdminDashboard();
+        } catch (err) { showToast('⚠️ ' + err.message); }
+      };
+      el.querySelectorAll('[data-admdel]').forEach(b => b.onclick = async () => {
+        if (!confirm('Удалить этого админа?')) return;
+        await api(`/api/admin/admins/${b.dataset.admdel}`, { method: 'DELETE' });
+        showToast('🗑 Админ удалён');
+        loadAdminDashboard();
+      });
+    }
+
+    else if (state.adminSubTab === 'settings') {
+      const s = d.settings;
+      el.innerHTML = `
+        <div class="glass-card">
+          <form id="admSettingsForm" class="form-stack">
+            <label class="field"><span>Название кафе</span><input id="asName" value="${escHtml(s.cafe_name || 'Kafe Skif')}" /></label>
+            <div class="form-row-2">
+              <label class="field"><span>Доставка (BYN)</span><input type="number" step="0.5" min="0" id="asFee" value="${escHtml(s.delivery_fee || '10')}" /></label>
+              <label class="field"><span>Мин. заказ (BYN)</span><input type="number" step="0.5" min="0" id="asMin" value="${escHtml(s.min_order || '0')}" /></label>
+            </div>
+            <div class="form-row-2">
+              <label class="field"><span>Часы работы</span><input id="asHours" value="${escHtml(s.work_hours || '10:00 – 23:00')}" /></label>
+              <label class="field"><span>Телефон</span><input id="asPhone" value="${escHtml(s.phone || '')}" /></label>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="asOpen" ${s.cafe_open === '1' ? 'checked' : ''} />
+              <span>Кафе открыто (принимать заказы)</span>
+            </label>
+            <button type="submit" class="gold-btn full-btn">Сохранить настройки</button>
+          </form>
+        </div>
+      `;
+      document.getElementById('admSettingsForm').onsubmit = async e => {
+        e.preventDefault();
+        try {
+          await api('/api/admin/settings', { method: 'POST', body: {
+            cafe_name: document.getElementById('asName').value.trim(),
+            delivery_fee: document.getElementById('asFee').value.trim(),
+            min_order: document.getElementById('asMin').value.trim(),
+            work_hours: document.getElementById('asHours').value.trim(),
+            phone: document.getElementById('asPhone').value.trim(),
+            cafe_open: document.getElementById('asOpen').checked ? '1' : '0',
+          }});
+          showToast('✅ Настройки сохранены');
+          await refreshCatalogAndAdmin();
+        } catch (err) { showToast('⚠️ ' + err.message); }
+      };
+    }
+  }
+
+  async function refreshCatalogAndAdmin() {
+    const b = await api('/api/bootstrap');
+    state.settings = { ...state.settings, ...(b.settings || {}) };
+    state.categories = b.categories || [];
+    state.products = b.products || [];
+    state.payment_methods = b.payment_methods || [];
+    applyI18n();
+    renderCategories();
+    renderDishes();
+    await loadAdminDashboard();
+  }
+
+  function openAdminDishModal(p = null) {
+    document.getElementById('adminDishModalTitle').textContent = p ? 'Редактировать блюдо' : 'Добавить блюдо';
+    const catSel = document.getElementById('adCategory');
+    catSel.innerHTML = (state.adminData?.categories || state.categories).map(c =>
+      `<option value="${c.id}">${escHtml(c.name_ru)}</option>`
+    ).join('');
+    document.getElementById('adId').value = p?.id || '';
+    if (p?.category_id) catSel.value = p.category_id;
+    document.getElementById('adNameRu').value = p?.name_ru || '';
+    document.getElementById('adNameTm').value = p?.name_tm || '';
+    document.getElementById('adPrice').value = p?.price ?? '';
+    document.getElementById('adOldPrice').value = p?.old_price ?? '';
+    document.getElementById('adWeight').value = p?.weight || '';
+    document.getElementById('adCalories').value = p?.calories ?? '';
+    document.getElementById('adPrepTime').value = p?.prep_time || '';
+    document.getElementById('adBadge').value = p?.badge || '';
+    document.getElementById('adDescRu').value = p?.description_ru || '';
+    document.getElementById('adDescTm').value = p?.description_tm || '';
+    document.getElementById('adIngRu').value = p?.ingredients_ru || '';
+    document.getElementById('adIngTm').value = p?.ingredients_tm || '';
+    document.getElementById('adImageUrl').value = p?.image_url || '';
+    document.getElementById('adAvailable').checked = p ? p.is_available === 1 : true;
+    const prev = document.getElementById('adImagePreview');
+    if (p?.image_url) { prev.src = resolveImg(p.image_url); prev.classList.remove('hidden'); }
+    else { prev.classList.add('hidden'); }
+    openModal('adminDishModal');
+  }
+
+  function compressImageToDataUrl(file, maxW = 800, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const reader = new FileReader();
+      reader.onload = ev => { img.src = ev.target.result; };
+      reader.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * scale);
+        cv.height = Math.round(img.height * scale);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      reader.readAsDataURL(file);
     });
-    await bootstrap();
-    toast('Настройки сохранены ✅');
-  });
-}
+  }
 
-initEvents();
-bootstrap();
+  async function saveAdminDish(e) {
+    e.preventDefault();
+    const id = document.getElementById('adId').value;
+    const body = {
+      category_id: Number(document.getElementById('adCategory').value),
+      name_ru: document.getElementById('adNameRu').value.trim(),
+      name_tm: document.getElementById('adNameTm').value.trim(),
+      price: Number(document.getElementById('adPrice').value),
+      old_price: document.getElementById('adOldPrice').value.trim(),
+      weight: document.getElementById('adWeight').value.trim(),
+      calories: document.getElementById('adCalories').value.trim(),
+      prep_time: document.getElementById('adPrepTime').value.trim(),
+      badge: document.getElementById('adBadge').value,
+      description_ru: document.getElementById('adDescRu').value.trim(),
+      description_tm: document.getElementById('adDescTm').value.trim(),
+      ingredients_ru: document.getElementById('adIngRu').value.trim(),
+      ingredients_tm: document.getElementById('adIngTm').value.trim(),
+      image_url: document.getElementById('adImageUrl').value.trim(),
+      is_available: document.getElementById('adAvailable').checked ? 1 : 0,
+    };
+    try {
+      if (id) await api(`/api/admin/products/${id}`, { method: 'PUT', body });
+      else await api('/api/admin/products', { method: 'POST', body });
+      closeModal('adminDishModal');
+      showToast('✅ Блюдо сохранено');
+      await refreshCatalogAndAdmin();
+    } catch (err) {
+      showToast('⚠️ ' + err.message, 3200);
+    }
+  }
+
+  // =====================================================================
+  // Modal & Tab Navigation Helpers
+  // =====================================================================
+  function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    updateFloatingCart();
+    if (tab === 'orders') loadMyOrders();
+    if (tab === 'admin') loadAdminDashboard();
+    if (tab === 'profile') renderProfile();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // =====================================================================
+  // Event Wiring
+  // =====================================================================
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchLang(btn.dataset.lang));
+  });
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => { haptic('light'); switchTab(btn.dataset.tab); });
+  });
+  document.getElementById('brandHomeBtn').onclick = () => switchTab('menu');
+  document.getElementById('profileBtn').onclick = () => switchTab('profile');
+  document.getElementById('floatingCartBtn').onclick = () => { renderCartModal(); openModal('cartModal'); };
+  document.getElementById('submitOrderBtn').onclick = submitOrder;
+  document.getElementById('refreshOrdersBtn').onclick = loadMyOrders;
+  document.getElementById('adminRefreshBtn').onclick = loadAdminDashboard;
+  document.getElementById('successCloseBtn').onclick = () => { closeModal('successModal'); switchTab('orders'); };
+  document.getElementById('onboardingForm').onsubmit = saveOnboarding;
+  document.getElementById('obCancelBtn').onclick = () => closeModal('onboardingModal');
+  document.getElementById('adminDishForm').onsubmit = saveAdminDish;
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeModal(btn.dataset.close));
+  });
+  document.querySelectorAll('.modal-backdrop').forEach(bd => {
+    bd.addEventListener('click', e => {
+      if (e.target === bd && !(bd.id === 'onboardingModal' && state.obMandatory)) {
+        closeModal(bd.id);
+      }
+    });
+  });
+
+  document.querySelectorAll('#obAddrTypeGroup .seg-btn').forEach(b => {
+    b.onclick = () => { state.obAddressType = b.dataset.type; setSegAddrType('obAddrTypeGroup', 'obHomeFields', 'obDormFields', state.obAddressType); };
+  });
+  document.querySelectorAll('#coAddrTypeGroup .seg-btn').forEach(b => {
+    b.onclick = () => { state.coAddressType = b.dataset.type; setSegAddrType('coAddrTypeGroup', 'coHomeFields', 'coDormFields', state.coAddressType); };
+  });
+  document.getElementById('toggleEditCheckoutAddrBtn').onclick = () => {
+    document.getElementById('checkoutAddrEditor').classList.toggle('hidden');
+  };
+
+  document.querySelectorAll('#adminSubTabs .subtab-btn').forEach(b => {
+    b.onclick = () => { state.adminSubTab = b.dataset.sub; renderAdminSubTab(); };
+  });
+
+  const searchInp = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('clearSearchBtn');
+  searchInp.oninput = () => {
+    state.searchQuery = searchInp.value;
+    clearBtn.classList.toggle('hidden', !searchInp.value);
+    renderDishes();
+  };
+  clearBtn.onclick = () => {
+    searchInp.value = ''; state.searchQuery = ''; clearBtn.classList.add('hidden'); renderDishes();
+  };
+
+  document.getElementById('adImageFile').onchange = async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    document.getElementById('adImageHint').textContent = 'Сжатие...';
+    try {
+      const dataUrl = await compressImageToDataUrl(file, 800, 0.78);
+      document.getElementById('adImageUrl').value = dataUrl;
+      const prev = document.getElementById('adImagePreview');
+      prev.src = dataUrl; prev.classList.remove('hidden');
+      document.getElementById('adImageHint').textContent = `OK (~${Math.round(dataUrl.length / 1024)} KB)`;
+    } catch {
+      document.getElementById('adImageHint').textContent = 'Ошибка сжатия';
+    }
+  };
+  document.getElementById('adImageUrl').oninput = e => {
+    const prev = document.getElementById('adImagePreview');
+    if (e.target.value.trim()) { prev.src = resolveImg(e.target.value.trim()); prev.classList.remove('hidden'); }
+    else prev.classList.add('hidden');
+  };
+
+  bootstrap();
+})();
